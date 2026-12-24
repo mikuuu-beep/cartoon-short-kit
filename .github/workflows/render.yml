@@ -1,4 +1,4 @@
-﻿name: Render 3D Short
+name: Render 3D Short
 
 on:
   workflow_dispatch:
@@ -45,6 +45,9 @@ jobs:
       - name: Verificar TypeScript
         continue-on-error: true
         run: npm run tsc
+
+      - name: Instalar navegador de Remotion
+        run: npx remotion browser ensure
 
       - name: Renderizar imagenes de prueba (stills)
         if: ${{ inputs.mode == 'stills' }}
