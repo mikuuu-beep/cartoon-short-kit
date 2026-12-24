@@ -46,9 +46,6 @@ jobs:
         continue-on-error: true
         run: npm run tsc
 
-      - name: Instalar navegador de Remotion
-        run: npx remotion browser ensure
-
       - name: Renderizar imagenes de prueba (stills)
         if: ${{ inputs.mode == 'stills' }}
         run: npm run render:stills
