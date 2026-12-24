@@ -4,6 +4,7 @@ export const INK = "#241726";
 export const SKIN = "#ffe2c2";
 
 export type ActorView = "front" | "side" | "back";
+export type ActorExpression = "neutral" | "smirk" | "happy" | "surprised" | "worried" | "angry";
 export type ActorMood = "neutral" | "worried" | "happy";
 
 export type ActorStyle = {
@@ -17,245 +18,275 @@ export type ActorStyle = {
 function drawCharacterCanvas(
   style: ActorStyle,
   view: ActorView,
-  stepPhase: number, // -1 a 1 para movimiento de piernas/brazos
-  blink: boolean
+  phase: number,
+  blink: boolean,
+  expression: ActorExpression = "smirk"
 ): HTMLCanvasElement {
-  const canvas = document.createElement("canvas");
-  canvas.width = 400;
-  canvas.height = 680;
-  const ctx = canvas.getContext("2d")!;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
+  const c = document.createElement("canvas");
+  c.width = 400;
+  c.height = 680;
+  const ctx = c.getContext("2d")!;
+  ctx.clearRect(0, 0, c.width, c.height);
 
-  const drawLimb = (x1: number, y1: number, x2: number, y2: number, color: string, w: number) => {
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = w + 12;
-    ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
-    ctx.stroke();
+  const ink = "#1e1622";
+  const skin = "#fffdf8";
+  const shade = "rgba(30, 22, 34, 0.12)";
+  const jacket = style.jacket || "#f5c43d";
+  const hair = style.hair || "#d96b27";
+  const scarf = (style as any).scarf as string | undefined;
+  const stepPhase = Math.sin(phase);
+  const isTurn = view === "side";
 
-    ctx.strokeStyle = color;
+  const drawStick = (x1: number, y1: number, x2: number, y2: number, w = 11, col = ink) => {
+    ctx.strokeStyle = col;
     ctx.lineWidth = w;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
     ctx.beginPath();
     ctx.moveTo(x1, y1);
     ctx.lineTo(x2, y2);
     ctx.stroke();
   };
 
-  const swing = view === "side" ? stepPhase * 34 : stepPhase * 12;
-  const armSwing = view === "side" ? -stepPhase * 36 : stepPhase * 16;
-
-  // Piernas
-  if (view === "side") {
-    drawLimb(198, 455, 198 - swing, 622, style.pants, 30);
-    drawLimb(198, 455, 198 + swing, 622, style.pants, 30);
-    ctx.fillStyle = "#2f2438";
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 9;
-    for (const sx of [198 - swing + 12, 198 + swing + 12]) {
-      ctx.beginPath();
-      ctx.ellipse(sx, 634, 30, 15, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-  } else {
-    drawLimb(170, 455, 162, 622 - Math.max(0, swing), style.pants, 32);
-    drawLimb(230, 455, 238, 622 - Math.max(0, -swing), style.pants, 32);
-    ctx.fillStyle = "#2f2438";
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 9;
+  const drawFoot = (x: number, y: number, rx = 18, ry = 8) => {
+    ctx.fillStyle = ink;
     ctx.beginPath();
-    ctx.ellipse(160, 634 - Math.max(0, swing), 28, 15, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.stroke();
+  };
+
+  const drawHand = (x: number, y: number, r = 9.5) => {
+    ctx.fillStyle = ink;
     ctx.beginPath();
-    ctx.ellipse(240, 634 - Math.max(0, -swing), 28, 15, 0, 0, Math.PI * 2);
+    ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
-    ctx.stroke();
-  }
+  };
 
-  // Brazo trasero (solo en perfil)
-  if (view === "side") {
-    drawLimb(195, 315, 195 - armSwing, 425, style.jacket, 24);
-  } else {
-    drawLimb(136, 315, 96, 425 + armSwing, style.jacket, 26);
-    drawLimb(264, 315, 304, 425 - armSwing, style.jacket, 26);
-    ctx.fillStyle = SKIN;
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 8;
-    for (const [hx, hy] of [[96, 430 + armSwing], [304, 430 - armSwing]]) {
-      ctx.beginPath();
-      ctx.arc(hx, hy, 16, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-  }
+  const swing = isTurn ? stepPhase * 18 : stepPhase * 10;
+  const armSwing = isTurn ? stepPhase * 20 : stepPhase * 14;
+  const bob = Math.abs(stepPhase) * 6;
+  const torsoTop = 278 - bob;
+  const torsoBot = 432 - bob;
+  const hipY = torsoBot - 4;
+  const torsoW = isTurn ? 98 : 112;
+  const cx = 200;
 
-  // Torso
-  const torsoW = view === "side" ? 96 : 148;
-  const torsoX = 200 - torsoW / 2;
-  ctx.fillStyle = style.jacket;
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 10;
+  // --- PIERNAS DELGADAS ---
+  const lLift = Math.max(0, swing);
+  const rLift = Math.max(0, -swing);
+  const legSpreadX = isTurn ? 18 : 22;
+  const legFootX = isTurn ? 22 : 26;
+  drawStick(cx - legSpreadX, hipY, cx - legFootX, 636 - lLift, 11, isTurn ? "#342a3b" : ink);
+  drawStick(cx + legSpreadX, hipY, cx + legFootX, 636 - rLift, 11, ink);
+  drawFoot(cx - legFootX - (isTurn ? 2 : 6), 636 - lLift, 17, 8);
+  drawFoot(cx + legFootX + (isTurn ? 8 : 6), 636 - rLift, 18, 8);
+
+  // --- TORSO COMPACTO ---
+  ctx.save();
   ctx.beginPath();
-  ctx.roundRect(torsoX, 278, torsoW, 200, 48);
+  ctx.roundRect(cx - torsoW / 2, torsoTop, torsoW, torsoBot - torsoTop, 28);
+  ctx.fillStyle = jacket;
   ctx.fill();
+
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = shade;
+  ctx.fillRect(cx + torsoW * 0.14, torsoTop, torsoW * 0.45, torsoBot - torsoTop);
+
+  if (view !== "back") {
+    const shirtW = isTurn ? 34 : 42;
+    const shirtX = isTurn ? cx - shirtW / 2 + 12 : cx - shirtW / 2;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(shirtX, torsoTop, shirtW, torsoBot - torsoTop);
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(shirtX, torsoTop);
+    ctx.lineTo(shirtX, torsoBot);
+    ctx.moveTo(shirtX + shirtW, torsoTop);
+    ctx.lineTo(shirtX + shirtW, torsoBot);
+    ctx.stroke();
+
+    ctx.fillStyle = "#22c55e";
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(isTurn ? cx + 32 : cx + 28, torsoTop + 48, 8.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 7.5;
+  ctx.beginPath();
+  ctx.roundRect(cx - torsoW / 2, torsoTop, torsoW, torsoBot - torsoTop, 28);
   ctx.stroke();
+  ctx.restore();
 
-  // Sombra lateral toon
-  ctx.fillStyle = "rgba(36, 23, 38, 0.16)";
-  ctx.beginPath();
-  ctx.roundRect(torsoX + torsoW * 0.62, 290, torsoW * 0.34, 176, 24);
-  ctx.fill();
-
-  // Bufanda opcional
-  if (style.scarf) {
-    ctx.fillStyle = style.scarf;
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 9;
-    ctx.beginPath();
-    ctx.roundRect(torsoX + 8, 264, torsoW - 16, 34, 16);
-    ctx.fill();
-    ctx.stroke();
-
-    const tailX = view === "side" ? torsoX - 18 : view === "back" ? 182 : 216;
-    const tailSway = stepPhase * 10;
-    ctx.beginPath();
-    ctx.roundRect(tailX + tailSway * 0.5, 290, 32, 74, 10);
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  // Brazo delantero (solo en perfil)
-  if (view === "side") {
-    drawLimb(202, 315, 202 + armSwing, 428, style.jacket, 26);
-    ctx.fillStyle = SKIN;
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 8;
-    ctx.beginPath();
-    ctx.arc(202 + armSwing, 434, 16, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  // Cabeza
-  const headW = view === "side" ? 68 : 76;
-  ctx.fillStyle = SKIN;
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 10;
-  ctx.beginPath();
-  ctx.ellipse(200, 175, headW, 86, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  if (view === "back") {
-    // Cabello cubriendo la parte trasera
-    ctx.fillStyle = style.hair;
-    ctx.beginPath();
-    ctx.ellipse(200, 168, 78, 84, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  } else if (view === "side") {
-    // Pequeña nariz lateral
-    ctx.fillStyle = SKIN;
-    ctx.beginPath();
-    ctx.arc(266, 188, 12, -Math.PI * 0.5, Math.PI * 0.5);
-    ctx.fill();
-    ctx.stroke();
-
-    // Cabello lateral
-    ctx.fillStyle = style.hair;
-    ctx.beginPath();
-    ctx.arc(194, 152, 74, Math.PI * 0.65, Math.PI * 1.98);
-    ctx.quadraticCurveTo(212, 148, 178, 198);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Un ojo de perfil
-    if (blink) {
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.moveTo(222, 182);
-      ctx.lineTo(244, 182);
-      ctx.stroke();
-    } else {
-      ctx.fillStyle = INK;
-      ctx.beginPath();
-      ctx.ellipse(234, 182, 8, 11, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Boca lateral
-    ctx.strokeStyle = INK;
+  // --- BUFANDA OPCIONAL ---
+  if (scarf) {
+    ctx.fillStyle = scarf;
+    ctx.strokeStyle = ink;
     ctx.lineWidth = 6;
     ctx.beginPath();
-    if (style.mood === "happy") {
-      ctx.moveTo(238, 222);
-      ctx.quadraticCurveTo(250, 228, 258, 216);
-    } else if (style.mood === "worried") {
-      ctx.moveTo(238, 226);
-      ctx.quadraticCurveTo(248, 216, 258, 226);
-    } else {
-      ctx.moveTo(236, 220);
-      ctx.lineTo(256, 220);
-    }
+    ctx.roundRect(cx - torsoW * 0.46, torsoTop - 10, torsoW * 0.92, 26, 12);
+    ctx.fill();
     ctx.stroke();
-  } else {
-    // Vista frontal
-    ctx.fillStyle = style.hair;
+    if (view !== "back") {
+      const tx = isTurn ? cx + 8 : cx + 16;
+      ctx.beginPath();
+      ctx.roundRect(tx, torsoTop + 8, 20, 48, 8);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
+  // --- BRAZOS DELGADOS ---
+  const lx1 = cx - torsoW / 2 + 4;
+  const rx1 = cx + torsoW / 2 - 4;
+  const lhy = 436 - bob + armSwing * 0.5;
+  const rhy = 436 - bob - armSwing * 0.5;
+  drawStick(lx1, torsoTop + 34, lx1 - (isTurn ? 20 : 26), torsoTop + 98, 10.5, isTurn ? "#342a3b" : ink);
+  drawStick(lx1 - (isTurn ? 20 : 26), torsoTop + 98, lx1 - (isTurn ? 12 : 18), lhy, 10.5, isTurn ? "#342a3b" : ink);
+  drawHand(lx1 - (isTurn ? 12 : 18), lhy, 9.5);
+
+  drawStick(rx1, torsoTop + 34, rx1 + (isTurn ? 24 : 26), torsoTop + 98, 10.5, ink);
+  drawStick(rx1 + (isTurn ? 24 : 26), torsoTop + 98, rx1 + (isTurn ? 16 : 18), rhy, 10.5, ink);
+  drawHand(rx1 + (isTurn ? 16 : 18), rhy, 9.5);
+
+  // --- CABEZA BLANCA GRANDE ---
+  const headY = 178 - bob;
+  const headRx = 88;
+  const headRy = 86;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(cx, headY, headRx, headRy, 0, 0, Math.PI * 2);
+  ctx.fillStyle = skin;
+  ctx.fill();
+
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = shade;
+  ctx.beginPath();
+  ctx.ellipse(cx + 22, headY + 14, headRx, headRy, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 8.5;
+  ctx.beginPath();
+  ctx.ellipse(cx, headY, headRx, headRy, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // --- PELO ESTILIZADO ---
+  ctx.save();
+  ctx.fillStyle = hair;
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 7;
+  ctx.lineJoin = "round";
+
+  if (view === "back") {
     ctx.beginPath();
-    ctx.arc(200, 152, 78, Math.PI * 1.02, Math.PI * 1.98);
-    ctx.quadraticCurveTo(235, 125, 200, 132);
-    ctx.quadraticCurveTo(158, 122, 124, 152);
+    ctx.ellipse(cx, headY - 12, headRx + 2, headRy * 0.85, 0, Math.PI * 0.9, Math.PI * 2.1);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(cx - headRx + 4, headY - 24);
+    ctx.quadraticCurveTo(cx - headRx + 18, headY - headRy - 18, cx - 22, headY - headRy - 6);
+    ctx.quadraticCurveTo(cx - 10, headY - headRy - 42, cx + 18, headY - headRy - 10);
+    ctx.quadraticCurveTo(cx + 58, headY - headRy - 32, cx + 64, headY - headRy + 10);
+    ctx.quadraticCurveTo(cx + headRx + 12, headY - 36, cx + headRx - 2, headY - 16);
+    ctx.quadraticCurveTo(cx + 38, headY - 48, cx - 10, headY - 42);
+    ctx.quadraticCurveTo(cx - 48, headY - 46, cx - headRx + 4, headY - 24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
 
+  // --- CARA EXPRESIVA ---
+  if (view !== "back") {
+    const ey = headY + 4;
     if (blink) {
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 6;
+      drawStick(cx - 34, ey, cx - 14, ey, 6, ink);
+      drawStick(cx + 14, ey, cx + 34, ey, 6, ink);
+    } else if (expression === "surprised") {
+      ctx.fillStyle = ink;
       ctx.beginPath();
-      ctx.moveTo(162, 182); ctx.lineTo(186, 182);
-      ctx.moveTo(214, 182); ctx.lineTo(238, 182);
+      ctx.ellipse(cx - 24, ey, 8.5, 12, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + 24, ey, 8.5, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (expression === "happy") {
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 6;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.arc(cx - 24, ey + 6, 12, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx + 24, ey + 6, 12, Math.PI * 1.15, Math.PI * 1.85);
       ctx.stroke();
     } else {
-      ctx.fillStyle = INK;
-      for (const ex of [174, 226]) {
-        ctx.beginPath();
-        ctx.ellipse(ex, 182, 9, 11, 0, 0, Math.PI * 2);
-        ctx.fill();
+      ctx.fillStyle = ink;
+      ctx.beginPath();
+      ctx.ellipse(cx - 24, ey + 2, 7.5, 9.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + 24, ey + 2, 7.5, 9.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (expression === "smirk" || expression === "angry") {
+        ctx.fillStyle = skin;
+        ctx.fillRect(cx - 36, ey - 10, 24, 9);
+        ctx.fillRect(cx + 12, ey - 10, 24, 9);
+        drawStick(cx - 35, ey - 1, cx - 13, ey - 1, 5, ink);
+        drawStick(cx + 13, ey - 1, cx + 35, ey - 1, 5, ink);
       }
     }
 
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    if (style.mood === "worried") {
-      ctx.moveTo(158, 164); ctx.lineTo(186, 156);
-      ctx.moveTo(214, 156); ctx.lineTo(242, 164);
+    if (expression === "angry") {
+      drawStick(cx - 36, ey - 28, cx - 14, ey - 18, 6, ink);
+      drawStick(cx + 14, ey - 18, cx + 36, ey - 28, 6, ink);
+    } else if (expression === "worried") {
+      drawStick(cx - 36, ey - 18, cx - 14, ey - 28, 6, ink);
+      drawStick(cx + 14, ey - 28, cx + 36, ey - 18, 6, ink);
+    } else if (expression === "surprised") {
+      drawStick(cx - 36, ey - 32, cx - 14, ey - 36, 6, ink);
+      drawStick(cx + 14, ey - 36, cx + 36, ey - 32, 6, ink);
     } else {
-      ctx.moveTo(160, 166); ctx.lineTo(188, 166);
-      ctx.moveTo(212, 166); ctx.lineTo(240, 166);
+      drawStick(cx - 36, ey - 22, cx - 14, ey - 26, 6, ink);
+      drawStick(cx + 14, ey - 28, cx + 36, ey - 20, 6, ink);
     }
-    ctx.stroke();
 
-    ctx.beginPath();
-    if (style.mood === "worried") {
-      ctx.arc(200, 228, 14, Math.PI * 1.15, Math.PI * 1.85);
-    } else if (style.mood === "happy") {
-      ctx.arc(200, 212, 16, Math.PI * 0.15, Math.PI * 0.85);
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 6;
+    ctx.lineCap = "round";
+    if (expression === "surprised") {
+      ctx.beginPath();
+      ctx.ellipse(cx, ey + 34, 9, 12, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (expression === "worried" || expression === "angry") {
+      ctx.beginPath();
+      ctx.arc(cx, ey + 44, 15, Math.PI * 1.2, Math.PI * 1.8);
+      ctx.stroke();
+    } else if (expression === "neutral") {
+      drawStick(cx - 14, ey + 34, cx + 14, ey + 34, 6, ink);
+    } else if (expression === "happy") {
+      ctx.beginPath();
+      ctx.arc(cx, ey + 24, 18, 0.15, Math.PI - 0.15);
+      ctx.stroke();
     } else {
-      ctx.moveTo(186, 219);
-      ctx.lineTo(214, 219);
+      ctx.beginPath();
+      ctx.arc(cx + 4, ey + 26, 16, 0.25, Math.PI * 0.85);
+      ctx.stroke();
     }
-    ctx.stroke();
   }
 
-  return canvas;
+  return c;
 }
+
 
 export class ToonActor {
   mesh: THREE.Mesh;
@@ -279,12 +310,12 @@ export class ToonActor {
     this.mesh.userData.noInk = true;
   }
 
-  private getTex(view: ActorView, bucket: number, blink: boolean) {
-    const key = `${view}|${bucket}|${blink ? 1 : 0}`;
+  private getTex(view: ActorView, bucket: number, blink: boolean, expression: ActorExpression = "smirk") {
+    const key = `${view}|${bucket}|${blink ? 1 : 0}|${expression}`;
     let tex = this.cache.get(key);
     if (!tex) {
       const phase = bucket / 2; // valores: -1, -0.5, 0, 0.5, 1
-      tex = new THREE.CanvasTexture(drawCharacterCanvas(this.style, view, phase, blink));
+      tex = new THREE.CanvasTexture(drawCharacterCanvas(this.style, view, phase, blink, expression));
       tex.colorSpace = THREE.SRGBColorSpace;
       this.cache.set(key, tex);
     }
@@ -294,16 +325,18 @@ export class ToonActor {
   /** Actualiza orientación (front/side/back), espejo horizontal y ciclo de caminata */
   update(opts: {
     view: ActorView;
-    facing?: 1 | -1; // 1 = derecha, -1 = izquierda (en vista side)
+    facing?: 1 | -1;
+    expression?: ActorExpression; // 1 = derecha, -1 = izquierda (en vista side)
     walkPhase?: number; // ángulo en radianes
     blink?: boolean;
     camPos: THREE.Vector3;
   }) {
     const bucket = Math.round(Math.sin(opts.walkPhase ?? 0) * 2); // -2..2 -> pocas texturas cacheadas
     const blink = opts.blink ?? false;
-    const key = `${opts.view}|${bucket}|${blink ? 1 : 0}`;
+    const expr = opts.expression ?? "smirk";
+    const key = `${opts.view}|${bucket}|${blink ? 1 : 0}|${expr}`;
     if (key !== this.lastKey) {
-      this.mat.map = this.getTex(opts.view, bucket, blink);
+      this.mat.map = this.getTex(opts.view, bucket, blink, expr);
       this.mat.needsUpdate = true;
       this.lastKey = key;
     }

@@ -165,6 +165,7 @@ const Inner: React.FC = () => {
     badge.scale.set(3.0, 1.0, 1);
     badge.position.set(0, 4.45, 0);
     badge.userData.noInk = true;
+    badge.visible = false;
     root.add(badge);
 
     const divider = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.28, 45), makeToonMat("#fffdf7"));
@@ -265,7 +266,9 @@ const Inner: React.FC = () => {
   if (frame < 180) {
     // ESCENA 1: 3 cortes (general de frente -> close-up reloj -> espalda entrando a la calle)
     const hz = -interpolate(frame, [0, 180], [0, 2.4]);
-    world.hero.mesh.position.set(0, 1.92 + Math.abs(Math.sin(frame * 0.28)) * 0.14, hz);
+    world.hero.mesh.scale.setScalar(1.22);
+    world.hero.mesh.position.set(0, 2.34 + Math.abs(Math.sin(frame * 0.28)) * 0.14, hz);
+    world.blob.scale.setScalar(1.18);
     world.blob.position.set(0, 0.12, hz);
     world.badge.position.set(0, 4.45 + Math.sin(frame * 0.16) * 0.08, hz);
     setBadge("40A 124D", "#fffdf7", INK);
@@ -275,7 +278,7 @@ const Inner: React.FC = () => {
       shotCut(cam, lookTarget, [1.6, 3.4, hz + 10.2], [0.4, 3.0, hz + 8.4], [0, 2.6, hz], [0, 2.7, hz], frame / 60);
     } else if (frame < 120) {
       heroView = "front";
-      shotCut(cam, lookTarget, [-0.5, 4.2, hz + 6.4], [0.3, 4.5, hz + 5.2], [0, 4.35, hz], [0, 4.45, hz], (frame - 60) / 60);
+      shotCut(cam, lookTarget, [-0.4, 3.2, hz + 5.8], [0.3, 3.3, hz + 4.9], [0, 2.9, hz], [0, 3.05, hz], (frame - 60) / 60);
     } else {
       // Toma de espalda mirando hacia la ciudad
       heroView = "back";
@@ -290,8 +293,9 @@ const Inner: React.FC = () => {
     walkSpeed = 0.42;
 
     world.hero.mesh.position.set(0, 1.92 + Math.abs(Math.sin(frame * walkSpeed)) * 0.16, hz);
+    world.blob.scale.setScalar(1.18);
     world.blob.position.set(0, 0.12, hz);
-    world.dust.visible = true;
+    world.dust.visible = false;
     world.dust.position.set(0, 0.25 + (frame % 10) * 0.03, hz + 0.6);
     world.dust.scale.setScalar(0.7 + ((frame % 10) / 10) * 0.6);
     world.badge.position.set(0, 4.45, hz);
@@ -397,6 +401,7 @@ const Inner: React.FC = () => {
     world.buildings.forEach((b) => (b.visible = false));
     world.sunDisc.visible = true;
     world.hero.mesh.position.set(0, 1.92 + Math.abs(Math.sin(frame * 0.12)) * 0.08, hz);
+    world.blob.scale.setScalar(1.18);
     world.blob.position.set(0, 0.12, hz);
     world.badge.position.set(0, 4.45, hz);
     setBadge("00A 01D", "#fef3c7", INK);
