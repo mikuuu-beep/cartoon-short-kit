@@ -1,515 +1,628 @@
-﻿import React, { useEffect, useRef } from "react";
-import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+﻿import React, { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
+import { ThreeCanvas } from "@remotion/three";
+import { useThree } from "@react-three/fiber";
+import { EffectComposer } from "@react-three/postprocessing";
+import { BlendFunction, BloomEffect, ToneMappingEffect, ToneMappingMode } from "postprocessing";
+import { InkPass, noInkFallback } from "../bridge/ink";
+import { LensBlur } from "../bridge/lensblur";
+import { GradeEffect, GRADES, GRADE_STRENGTH, gradeFor } from "../bridge/grade";
+import { LIGHTS } from "../bridge/lights";
 
+const INK = "#241726";
+const SKIN = "#ffe2c2";
 const TOTAL_FRAMES = 1500;
 
-function createCountdownTexture(text: string, color: string) {
-  const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 160;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return null;
+const makeBloom = () => {
+  const b = new BloomEffect({
+    blendFunction: BlendFunction.ADD,
+    intensity: 0.35,
+    luminanceThreshold: 1.0,
+    luminanceSmoothing: 0.2,
+    mipmapBlur: true,
+    levels: 6,
+    radius: 0.55,
+  });
+  const mip = b.mipmapBlurPass;
+  const setSize = mip.setSize.bind(mip);
+  mip.setSize = (w: number, h: number) => setSize(Math.round((1920 * w) / Math.max(h, 1)), 1920);
+  return b;
+};
 
+/** Dibuja un personaje 2D plano con la misma estética de contorno plum (#241726) de toon.ts */
+function createToonCharacterTexture(opts: {
+  jacket: string;
+  pants: string;
+  hair: string;
+  scarf?: string;
+  mood?: "neutral" | "worried" | "happy";
+}) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 400;
+  canvas.height = 680;
+  const ctx = canvas.getContext("2d")!;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // Fondo redondeado semitransparente
-  ctx.fillStyle = "rgba(8, 12, 24, 0.85)";
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 6;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  const drawLimb = (x1: number, y1: number, x2: number, y2: number, color: string, w: number) => {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = w + 12;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  };
+
+  // Piernas
+  drawLimb(170, 460, 160, 620, opts.pants, 32);
+  drawLimb(230, 460, 240, 620, opts.pants, 32);
+
+  // Zapatos
+  ctx.fillStyle = "#2f2438";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 9;
+  for (const sx of [150, 232]) {
+    ctx.beginPath();
+    ctx.ellipse(sx + 8, 632, 28, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Brazos
+  drawLimb(135, 315, 95, 430, opts.jacket, 26);
+  drawLimb(265, 315, 305, 430, opts.jacket, 26);
+  ctx.fillStyle = SKIN;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 8;
+  for (const [hx, hy] of [[95, 435], [305, 435]]) {
+    ctx.beginPath();
+    ctx.arc(hx, hy, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Torso (forma bean)
+  ctx.fillStyle = opts.jacket;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 10;
   ctx.beginPath();
-  ctx.roundRect(12, 16, canvas.width - 24, canvas.height - 32, 24);
+  ctx.roundRect(126, 278, 148, 200, 62);
   ctx.fill();
   ctx.stroke();
 
-  // Texto del contador
-  ctx.fillStyle = color;
-  ctx.font = "bold 68px monospace";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 4);
+  // Sombra lateral suave en torso
+  ctx.fillStyle = "rgba(36, 23, 38, 0.16)";
+  ctx.beginPath();
+  ctx.roundRect(218, 290, 48, 176, 30);
+  ctx.fill();
+
+  // Bufanda opcional
+  if (opts.scarf) {
+    ctx.fillStyle = opts.scarf;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 9;
+    ctx.beginPath();
+    ctx.roundRect(138, 265, 124, 34, 16);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.roundRect(216, 292, 34, 68, 10);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Cabeza
+  ctx.fillStyle = SKIN;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.ellipse(200, 175, 76, 86, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Cabello
+  ctx.fillStyle = opts.hair;
+  ctx.beginPath();
+  ctx.arc(200, 152, 78, Math.PI * 1.02, Math.PI * 1.98);
+  ctx.quadraticCurveTo(235, 125, 200, 132);
+  ctx.quadraticCurveTo(158, 122, 124, 152);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Ojos deadpan / expresivos
+  ctx.fillStyle = INK;
+  for (const ex of [174, 226]) {
+    ctx.beginPath();
+    ctx.ellipse(ex, 182, 9, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Párpados planos
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  if (opts.mood === "worried") {
+    ctx.moveTo(158, 164); ctx.lineTo(186, 156);
+    ctx.moveTo(214, 156); ctx.lineTo(242, 164);
+  } else {
+    ctx.moveTo(160, 166); ctx.lineTo(188, 166);
+    ctx.moveTo(212, 166); ctx.lineTo(240, 166);
+  }
+  ctx.stroke();
+
+  // Boca
+  ctx.beginPath();
+  if (opts.mood === "worried") {
+    ctx.arc(200, 228, 14, Math.PI * 1.15, Math.PI * 1.85);
+  } else if (opts.mood === "happy") {
+    ctx.arc(200, 212, 16, Math.PI * 0.15, Math.PI * 0.85);
+  } else {
+    ctx.moveTo(186, 219);
+    ctx.lineTo(214, 219);
+  }
+  ctx.stroke();
 
   const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   return tex;
 }
 
-function buildCharacter(bodyColor: number, accentColor: number) {
-  const group = new THREE.Group();
+/** Cartel flotante estilo cómic con borde grueso de tinta */
+function createBadgeTexture(text: string, bg: string, fg: string) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 170;
+  const ctx = canvas.getContext("2d")!;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.4 });
-  const headMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f8, roughness: 0.35 });
-  const accentMat = new THREE.MeshStandardMaterial({
-    color: accentColor,
-    emissive: accentColor,
-    emissiveIntensity: 0.35,
-  });
+  // Sombra sólida offset
+  ctx.fillStyle = INK;
+  ctx.beginPath();
+  ctx.roundRect(22, 24, canvas.width - 36, canvas.height - 40, 28);
+  ctx.fill();
 
-  // Torso
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.45, 1.0, 8, 16), bodyMat);
-  torso.position.y = 1.6;
-  group.add(torso);
+  // Cuerpo
+  ctx.fillStyle = bg;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.roundRect(14, 14, canvas.width - 36, canvas.height - 40, 28);
+  ctx.fill();
+  ctx.stroke();
 
-  // Cabeza
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.46, 20, 20), headMat);
-  head.position.y = 2.75;
-  group.add(head);
+  ctx.fillStyle = fg;
+  ctx.font = "900 72px Arial, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, canvas.width / 2 - 4, canvas.height / 2 - 4);
 
-  // Bufanda / detalle de cuello
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.09, 10, 24), accentMat);
-  collar.rotation.x = Math.PI / 2;
-  collar.position.y = 2.25;
-  group.add(collar);
-
-  // Piernas
-  const legGeo = new THREE.CapsuleGeometry(0.16, 0.7, 6, 12);
-  const leftLeg = new THREE.Mesh(legGeo, bodyMat);
-  leftLeg.position.set(-0.22, 0.55, 0);
-  const rightLeg = new THREE.Mesh(legGeo, bodyMat);
-  rightLeg.position.set(0.22, 0.55, 0);
-  group.add(leftLeg, rightLeg);
-
-  group.userData = { leftLeg, rightLeg, head };
-  return group;
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
 }
 
-export const UltimoDia: React.FC = () => {
+/** Textura de cielo degradado */
+function createSkyTexture(top: string, hor: string) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 64;
+  canvas.height = 512;
+  const ctx = canvas.getContext("2d")!;
+  const grad = ctx.createLinearGradient(0, 0, 0, 512);
+  grad.addColorStop(0.0, top);
+  grad.addColorStop(0.62, hor);
+  grad.addColorStop(1.0, hor);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 64, 512);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const makeToonMat = (color: string | number) =>
+  new THREE.MeshToonMaterial({ color });
+
+function makeTree(x: number, z: number, scale = 1) {
+  const g = new THREE.Group();
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.22, 0.3, 2.2, 8),
+    makeToonMat("#7c5339")
+  );
+  trunk.position.y = 1.1;
+  trunk.castShadow = true;
+  const crown = new THREE.Mesh(
+    new THREE.DodecahedronGeometry(1.45, 0),
+    makeToonMat("#5f9e52")
+  );
+  crown.position.y = 2.9;
+  crown.castShadow = true;
+  g.add(trunk, crown);
+  g.position.set(x, 0, z);
+  g.scale.setScalar(scale);
+  return g;
+}
+
+function makeBuilding(x: number, z: number, w: number, h: number, d: number, color: string) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), makeToonMat(color));
+  body.position.y = h / 2;
+  body.castShadow = true;
+  body.receiveShadow = true;
+  g.add(body);
+
+  // Techo sencillo
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.25, 0.35, d + 0.25), makeToonMat("#4d4354"));
+  roof.position.y = h + 0.17;
+  g.add(roof);
+
+  // Ventanas toon
+  const winMat = makeToonMat("#dbeafe");
+  const rows = Math.max(2, Math.floor(h / 1.9));
+  for (let r = 0; r < rows; r++) {
+    for (const wx of [-w * 0.22, w * 0.22]) {
+      const win = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.72, 0.08), winMat);
+      win.position.set(wx, 1.3 + r * 1.55, d / 2 + 0.02);
+      g.add(win);
+    }
+  }
+  g.position.set(x, 0, z);
+  g.userData = { baseY: 0 };
+  return g;
+}
+
+const Inner: React.FC = () => {
   const frame = useCurrentFrame();
-  const { width, height } = useVideoConfig();
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const { camera, scene } = useThree();
 
-  const stateRef = useRef<{
-    renderer: THREE.WebGLRenderer;
-    scene: THREE.Scene;
-    camera: THREE.PerspectiveCamera;
-    hero: THREE.Group;
-    heroLeft: THREE.Group;
-    heroRight: THREE.Group;
-    timerSprite: THREE.Sprite;
-    timerMat: THREE.SpriteMaterial;
-    lastText: string;
-    lastColor: string;
-    buildings: THREE.Mesh[];
-    particles: THREE.Mesh[];
-    dangerTiles: THREE.Mesh[];
-    clockHand: THREE.Mesh;
-    damageBarFill: THREE.Mesh;
-    damageBarGroup: THREE.Group;
-    divider: THREE.Mesh;
-    road: THREE.Mesh;
-    horizonSun: THREE.Mesh;
-  } | null>(null);
+  const fx = useMemo(
+    () => ({
+      ink: new InkPass(scene, camera as THREE.PerspectiveCamera),
+      lens: new LensBlur({ maxCoC: 16, nearScale: 1.0 }),
+      bloom: makeBloom(),
+      tone: new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL }),
+      grade: new GradeEffect(GRADES.day, GRADE_STRENGTH.day),
+    }),
+    [camera, scene]
+  );
 
-  // Inicializar escena una sola vez
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
+  useEffect(() => () => fx.ink?.dispose?.(), [fx]);
 
-    const renderer = new THREE.WebGLRenderer({
-      canvas,
-      antialias: true,
-      alpha: false,
-      preserveDrawingBuffer: true,
-    });
-    renderer.setSize(width, height, false);
-    renderer.setPixelRatio(1);
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+  const world = useMemo(() => {
+    const root = new THREE.Group();
 
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x090c18);
-    scene.fog = new THREE.FogExp2(0x090c18, 0.022);
-
-    const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 200);
+    // Cielo
+    const skyDayTex = createSkyTexture(LIGHTS.day.top, LIGHTS.day.hor);
+    const skyGoldenTex = createSkyTexture(LIGHTS.golden.top, LIGHTS.golden.hor);
+    const skyMat = new THREE.MeshBasicMaterial({ map: skyDayTex, side: THREE.BackSide, fog: false });
+    const skyDome = new THREE.Mesh(new THREE.SphereGeometry(260, 24, 16), skyMat);
+    skyDome.userData.noInk = true;
+    root.add(skyDome);
 
     // Luces
-    const ambient = new THREE.AmbientLight(0x8aa4ff, 0.65);
-    scene.add(ambient);
+    const hemi = new THREE.HemisphereLight(LIGHTS.day.sky, LIGHTS.day.ground, 0.9);
+    const sun = new THREE.DirectionalLight(LIGHTS.day.sunCol, 2.2);
+    sun.position.set(16, 26, 14);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    root.add(hemi, sun);
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.4);
-    keyLight.position.set(6, 14, 10);
-    scene.add(keyLight);
+    // Terreno y camino
+    const grass = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), makeToonMat("#88be65"));
+    grass.rotation.x = -Math.PI / 2;
+    grass.position.y = -0.05;
+    grass.receiveShadow = true;
+    root.add(grass);
 
-    const rimLight = new THREE.PointLight(0xff4d6d, 3.0, 40);
-    rimLight.position.set(-6, 5, -8);
-    scene.add(rimLight);
+    const road = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.16, 120), makeToonMat("#d8cbb5"));
+    road.position.set(0, 0.02, -30);
+    road.receiveShadow = true;
+    root.add(road);
 
-    // Suelo / camino principal
-    const road = new THREE.Mesh(
-      new THREE.BoxGeometry(10, 0.4, 90),
-      new THREE.MeshStandardMaterial({ color: 0x151a2e, roughness: 0.7 })
-    );
-    road.position.set(0, -0.2, -25);
-    scene.add(road);
+    // Bordillos
+    for (const side of [-1, 1]) {
+      const curb = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.24, 120), makeToonMat("#9b9187"));
+      curb.position.set(side * 3.55, 0.12, -30);
+      root.add(curb);
+    }
 
-    // Líneas laterales brillantes
-    const railMat = new THREE.MeshStandardMaterial({
-      color: 0x38bdf8,
-      emissive: 0x0ea5e9,
-      emissiveIntensity: 0.9,
-    });
-    const leftRail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 90), railMat);
-    leftRail.position.set(-4.8, 0.05, -25);
-    const rightRail = leftRail.clone();
-    rightRail.position.x = 4.8;
-    scene.add(leftRail, rightRail);
-
-    // Personaje principal
-    const hero = buildCharacter(0x1e293b, 0x38bdf8);
-    scene.add(hero);
-
-    // Personajes para Escena 3 (Mundo dividido)
-    const heroLeft = buildCharacter(0x0ea5e9, 0xfacc15);
-    heroLeft.position.set(-2.4, 0, -2);
-    heroLeft.visible = false;
-    scene.add(heroLeft);
-
-    const heroRight = buildCharacter(0x334155, 0xff4d6d);
-    heroRight.position.set(2.4, 0, -2);
-    heroRight.visible = false;
-    scene.add(heroRight);
-
-    // Cronómetro flotante sobre el personaje
-    const initialTex = createCountdownTexture("40A 00D", "#38bdf8");
-    const timerMat = new THREE.SpriteMaterial({
-      map: initialTex ?? undefined,
-      transparent: true,
-    });
-    const timerSprite = new THREE.Sprite(timerMat);
-    timerSprite.scale.set(4.6, 1.45, 1);
-    timerSprite.position.set(0, 4.1, 0);
-    scene.add(timerSprite);
-
-    // Escena 2: Edificios de oficina que caen/se apagan
-    const buildings: THREE.Mesh[] = [];
-    for (let i = 0; i < 12; i++) {
+    // Árboles
+    const trees: THREE.Group[] = [];
+    for (let i = 0; i < 14; i++) {
       const side = i % 2 === 0 ? -1 : 1;
-      const h = 5 + (i % 4) * 2.5;
-      const bMat = new THREE.MeshStandardMaterial({
-        color: 0x1e293b,
-        emissive: 0x0f172a,
-        emissiveIntensity: 0.4,
-        roughness: 0.5,
-      });
-      const b = new THREE.Mesh(new THREE.BoxGeometry(2.6, h, 2.6), bMat);
-      b.position.set(side * (6.8 + (i % 3) * 1.4), h / 2, -6 - i * 4.2);
-      b.userData = { baseY: h / 2 };
+      const t = makeTree(side * (6.5 + (i % 3) * 2.2), -2 - i * 5.2, 0.85 + (i % 3) * 0.2);
+      trees.push(t);
+      root.add(t);
+    }
+
+    // Edificios toon (Escena 2)
+    const palette = ["#e8a598", "#a8c7e5", "#f3d58d", "#c7b8ea"];
+    const buildings: THREE.Group[] = [];
+    for (let i = 0; i < 8; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const b = makeBuilding(
+        side * (7.2 + (i % 2) * 1.6),
+        -10 - i * 5.5,
+        3.6,
+        5.5 + (i % 3) * 2.4,
+        3.6,
+        palette[i % palette.length]
+      );
       buildings.push(b);
-      scene.add(b);
+      root.add(b);
     }
 
-    // Escena 3: Separador central y partículas de velocidad
-    const divider = new THREE.Mesh(
-      new THREE.BoxGeometry(0.16, 0.25, 60),
-      new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        emissive: 0xffffff,
-        emissiveIntensity: 0.7,
-      })
-    );
-    divider.position.set(0, 0.12, -18);
-    divider.visible = false;
-    scene.add(divider);
-
-    const particles: THREE.Mesh[] = [];
-    const pGeo = new THREE.BoxGeometry(0.18, 0.18, 1.8);
-    const pMat = new THREE.MeshStandardMaterial({
-      color: 0xfacc15,
-      emissive: 0xfacc15,
-      emissiveIntensity: 1.0,
+    // Personaje principal 2D billboard
+    const heroTex = createToonCharacterTexture({
+      jacket: "#3b82f6",
+      pants: "#334155",
+      hair: "#3c2a21",
+      scarf: "#facc15",
+      mood: "neutral",
     });
-    for (let i = 0; i < 18; i++) {
-      const p = new THREE.Mesh(pGeo, pMat);
-      p.position.set(-4.2 + (i % 4) * 1.1, 0.6 + (i % 5) * 0.7, -i * 2.6);
-      p.visible = false;
-      particles.push(p);
-      scene.add(p);
-    }
+    const heroMat = new THREE.MeshBasicMaterial({ map: heroTex, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide });
+    const hero = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 4.4), heroMat);
+    hero.position.set(0, 2.15, 0);
+    hero.userData.noInk = true;
+    root.add(hero);
 
-    // Reloj gigante para lado derecho (Escena 3)
-    const clockRing = new THREE.Mesh(
-      new THREE.TorusGeometry(2.3, 0.18, 12, 36),
-      new THREE.MeshStandardMaterial({
-        color: 0xff4d6d,
-        emissive: 0xff4d6d,
-        emissiveIntensity: 0.6,
-      })
+    // Personajes extra para Escena 3 (mundo dividido)
+    const fastTex = createToonCharacterTexture({
+      jacket: "#f59e0b",
+      pants: "#1e293b",
+      hair: "#2b1d14",
+      mood: "happy",
+    });
+    const heroLeft = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.3, 3.9),
+      new THREE.MeshBasicMaterial({ map: fastTex, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide })
     );
-    clockRing.position.set(2.5, 4.2, -10);
-    clockRing.visible = false;
-    scene.add(clockRing);
+    heroLeft.position.set(-2.0, 1.9, -2);
+    heroLeft.userData.noInk = true;
+    root.add(heroLeft);
 
-    const clockHand = new THREE.Mesh(
-      new THREE.BoxGeometry(0.14, 1.9, 0.14),
-      new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.6 })
+    const slowTex = createToonCharacterTexture({
+      jacket: "#64748b",
+      pants: "#1e293b",
+      hair: "#4a3728",
+      mood: "worried",
+    });
+    const heroRight = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.3, 3.9),
+      new THREE.MeshBasicMaterial({ map: slowTex, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide })
     );
-    clockHand.position.set(2.5, 4.2, -9.9);
-    clockHand.visible = false;
-    scene.add(clockHand);
+    heroRight.position.set(2.0, 1.9, -2);
+    heroRight.userData.noInk = true;
+    root.add(heroRight);
 
-    // Guardar referencia del anillo en userData de clockHand
-    clockHand.userData = { clockRing };
+    // Sombra de contacto (blob)
+    const blob = new THREE.Mesh(
+      new THREE.CircleGeometry(0.95, 20),
+      new THREE.MeshBasicMaterial({ color: INK, transparent: true, opacity: 0.25 })
+    );
+    blob.rotation.x = -Math.PI / 2;
+    blob.position.set(0, 0.12, 0);
+    blob.userData.noInk = true;
+    root.add(blob);
 
-    // Escena 4: Plataforma rota / inestable y barra de daño
+    // Cronómetro flotante estilo cómic
+    const initBadge = createBadgeTexture("40A 124D", "#fffdf7", INK);
+    const badgeMat = new THREE.SpriteMaterial({ map: initBadge, transparent: true });
+    const badge = new THREE.Sprite(badgeMat);
+    badge.scale.set(4.1, 1.35, 1);
+    badge.position.set(0, 5.15, 0);
+    badge.userData.noInk = true;
+    root.add(badge);
+
+    // Divisor y reloj gigante (Escena 3)
+    const divider = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.3, 45), makeToonMat("#fffdf7"));
+    divider.position.set(0, 0.2, -16);
+    root.add(divider);
+
+    const clockGroup = new THREE.Group();
+    const clockFace = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 0.28, 28), makeToonMat("#fffdf7"));
+    clockFace.rotation.x = Math.PI / 2;
+    const clockRim = new THREE.Mesh(new THREE.TorusGeometry(2.15, 0.2, 10, 32), makeToonMat("#ef4444"));
+    const clockHand = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.5, 0.22), makeToonMat(INK));
+    clockHand.position.set(0, 0.55, 0.2);
+    clockGroup.add(clockFace, clockRim, clockHand);
+    clockGroup.position.set(2.3, 4.4, -8.5);
+    root.add(clockGroup);
+
+    // Plataformas de peligro (Escena 4)
     const dangerTiles: THREE.Mesh[] = [];
     for (let i = 0; i < 6; i++) {
-      const tile = new THREE.Mesh(
-        new THREE.BoxGeometry(3.2, 0.35, 3.0),
-        new THREE.MeshStandardMaterial({
-          color: 0x334155,
-          emissive: 0x7f1d1d,
-          emissiveIntensity: 0.25,
-        })
-      );
-      tile.position.set((i % 2 === 0 ? -0.4 : 0.4), -0.05, -2 - i * 4.0);
-      tile.visible = false;
+      const tile = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.38, 2.6), makeToonMat("#e11d48"));
+      tile.position.set(i % 2 === 0 ? -0.5 : 0.5, 0.25, -4 - i * 4.2);
       dangerTiles.push(tile);
-      scene.add(tile);
+      root.add(tile);
     }
 
-    const damageBarGroup = new THREE.Group();
-    const barBg = new THREE.Mesh(
-      new THREE.BoxGeometry(3.4, 0.35, 0.1),
-      new THREE.MeshBasicMaterial({ color: 0x1e293b })
+    // Sol de atardecer (Escena 5)
+    const sunDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(10, 32),
+      new THREE.MeshBasicMaterial({ color: "#ffe1a8", fog: false })
     );
-    const damageBarFill = new THREE.Mesh(
-      new THREE.BoxGeometry(3.2, 0.22, 0.14),
-      new THREE.MeshBasicMaterial({ color: 0xef4444 })
-    );
-    damageBarFill.position.z = 0.04;
-    damageBarGroup.add(barBg, damageBarFill);
-    damageBarGroup.position.set(0, 5.1, 0);
-    damageBarGroup.visible = false;
-    scene.add(damageBarGroup);
+    sunDisc.position.set(0, 8, -95);
+    sunDisc.userData.noInk = true;
+    root.add(sunDisc);
 
-    // Escena 5: Sol / horizonte
-    const horizonSun = new THREE.Mesh(
-      new THREE.SphereGeometry(8, 32, 32),
-      new THREE.MeshBasicMaterial({ color: 0xff6b6b })
-    );
-    horizonSun.position.set(0, 6, -72);
-    horizonSun.visible = false;
-    scene.add(horizonSun);
-
-    stateRef.current = {
-      renderer,
-      scene,
-      camera,
-      hero,
-      heroLeft,
-      heroRight,
-      timerSprite,
-      timerMat,
-      lastText: "40A 00D",
-      lastColor: "#38bdf8",
-      buildings,
-      particles,
-      dangerTiles,
-      clockHand,
-      damageBarFill,
-      damageBarGroup,
-      divider,
-      road,
-      horizonSun,
+    return {
+      root, skyMat, skyDayTex, skyGoldenTex, hemi, sun, road, grass, trees, buildings,
+      hero, heroLeft, heroRight, blob, badge, badgeMat, divider, clockGroup, clockHand,
+      dangerTiles, sunDisc, lastBadge: "40A 124D|#fffdf7|#241726",
     };
+  }, []);
 
-    return () => {
-      timerMat.map?.dispose?.();
-      timerMat.dispose?.();
-      renderer.dispose?.();
-      stateRef.current = null;
-    };
-  }, [width, height]);
+  const post = useMemo(
+    () => (
+      <EffectComposer multisampling={4}>
+        <primitive object={fx.ink} dispose={null} />
+        <primitive object={fx.lens.pre} dispose={null} />
+        <primitive object={fx.lens.main} dispose={null} />
+        <primitive object={fx.bloom} dispose={null} />
+        <primitive object={fx.tone} dispose={null} />
+        <primitive object={fx.grade} dispose={null} />
+      </EffectComposer>
+    ),
+    [fx]
+  );
 
-  // Actualizar estado por frame
-  useEffect(() => {
-    const s = stateRef.current;
-    if (!s) return;
+  // Actualizar escena según frame
+  const cam = camera as THREE.PerspectiveCamera;
+  const setBadge = (text: string, bg: string, fg: string) => {
+    const key = `${text}|${bg}|${fg}`;
+    if (world.lastBadge === key) return;
+    world.badgeMat.map?.dispose?.();
+    world.badgeMat.map = createBadgeTexture(text, bg, fg);
+    world.badgeMat.needsUpdate = true;
+    world.lastBadge = key;
+  };
 
-    const {
-      renderer,
-      scene,
-      camera,
-      hero,
-      heroLeft,
-      heroRight,
-      timerSprite,
-      timerMat,
-      buildings,
-      particles,
-      dangerTiles,
-      clockHand,
-      damageBarFill,
-      damageBarGroup,
-      divider,
-      road,
-      horizonSun,
-    } = s;
-    const clockRing = clockHand.userData.clockRing as THREE.Mesh;
+  // Defaults
+  const isGolden = frame >= 1230;
+  const preset = isGolden ? LIGHTS.golden : LIGHTS.day;
+  scene.fog = new THREE.Fog(preset.fog, preset.fogNear, preset.fogFar);
+  world.skyMat.map = isGolden ? world.skyGoldenTex : world.skyDayTex;
+  world.skyMat.needsUpdate = true;
+  world.hemi.color.set(preset.sky);
+  world.hemi.groundColor.set(preset.ground);
+  world.sun.color.set(preset.sunCol);
+  gradeFor(fx.grade, isGolden ? "golden" : "day");
 
-    const updateTimer = (text: string, color: string) => {
-      if (s.lastText === text && s.lastColor === color) return;
-      const tex = createCountdownTexture(text, color);
-      if (tex) {
-        timerMat.map?.dispose?.();
-        timerMat.map = tex;
-        timerMat.needsUpdate = true;
-        s.lastText = text;
-        s.lastColor = color;
-      }
-    };
+  world.hero.visible = true;
+  world.blob.visible = true;
+  world.heroLeft.visible = false;
+  world.heroRight.visible = false;
+  world.divider.visible = false;
+  world.clockGroup.visible = false;
+  world.sunDisc.visible = false;
+  world.road.visible = true;
+  world.buildings.forEach((b) => (b.visible = true));
+  world.dangerTiles.forEach((t) => (t.visible = false));
 
-    const animateWalk = (char: THREE.Group, speed: number) => {
-      const { leftLeg, rightLeg } = char.userData;
-      const swing = Math.sin(frame * speed) * 0.45;
-      leftLeg.rotation.x = swing;
-      rightLeg.rotation.x = -swing;
-    };
+  const lookTarget = new THREE.Vector3();
 
-    // Reset de visibilidad
-    hero.visible = true;
-    heroLeft.visible = false;
-    heroRight.visible = false;
-    divider.visible = false;
-    clockHand.visible = false;
-    clockRing.visible = false;
-    damageBarGroup.visible = false;
-    horizonSun.visible = false;
-    road.visible = true;
-    buildings.forEach((b) => (b.visible = false));
-    particles.forEach((p) => (p.visible = false));
-    dangerTiles.forEach((t) => (t.visible = false));
+  if (frame < 180) {
+    // ESCENA 1 (0 - 6 s): Día brillante, acercamiento al protagonista y su cronómetro
+    const t = interpolate(frame, [0, 180], [0, 1]);
+    world.hero.position.set(0, 2.15 + Math.abs(Math.sin(frame * 0.24)) * 0.16, -t * 3.5);
+    world.blob.position.set(0, 0.12, world.hero.position.z);
+    world.badge.position.set(0, 5.15 + Math.sin(frame * 0.12) * 0.1, world.hero.position.z);
+    setBadge("40A 124D", "#fffdf7", INK);
 
-    if (frame < 180) {
-      // ESCENA 1 (0 - 6s): Gancho - zoom hacia personaje con contador
-      const t = interpolate(frame, [0, 180], [0, 1]);
-      hero.position.set(0, 0, -t * 3.0);
-      animateWalk(hero, 0.22);
+    cam.position.set(interpolate(t, [0, 1], [2.4, 0.8]), interpolate(t, [0, 1], [4.2, 3.1]), interpolate(t, [0, 1], [12.5, 7.2]));
+    lookTarget.set(0, 2.9, world.hero.position.z);
+  } else if (frame < 480) {
+    // ESCENA 2 (6 - 16 s): El contador baja y los edificios se hunden
+    const local = frame - 180;
+    const progress = local / 300;
+    const years = Math.max(4, Math.floor(interpolate(local, [0, 250], [38, 4])));
+    world.hero.position.set(0, 2.15 + Math.abs(Math.sin(frame * 0.28)) * 0.18, -3 - progress * 10);
+    world.blob.position.set(0, 0.12, world.hero.position.z);
+    world.badge.position.set(0, 5.15, world.hero.position.z);
+    setBadge(`${years}A 0${(frame % 9) + 1}D`, years < 10 ? "#fee2e2" : "#fef3c7", years < 10 ? "#b91c1c" : INK);
 
-      timerSprite.visible = true;
-      timerSprite.position.set(0, 4.15 + Math.sin(frame * 0.1) * 0.1, hero.position.z);
-      updateTimer("40A 124D", "#38bdf8");
+    world.buildings.forEach((b, i) => {
+      const drop = interpolate(local, [i * 22, i * 22 + 55], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+      b.position.y = -drop * 7.5;
+      b.rotation.z = drop * (i % 2 === 0 ? 0.18 : -0.18);
+    });
 
-      camera.position.set(0, interpolate(frame, [0, 180], [4.5, 3.2]), interpolate(frame, [0, 180], [12, 6.2]));
-      camera.lookAt(0, 2.5, hero.position.z);
-      scene.background = new THREE.Color(0x090c18);
-    } else if (frame < 480) {
-      // ESCENA 2 (6 - 16s): Economía - contador baja rápido y edificios caen
-      const local = frame - 180;
-      const progress = local / 300;
-      const yearsLeft = Math.max(4, Math.floor(interpolate(local, [0, 260], [38, 4])));
+    cam.position.set(Math.sin(progress * Math.PI) * 3.8, 4.4, world.hero.position.z + 11.5);
+    lookTarget.set(0, 2.6, world.hero.position.z - 4);
+  } else if (frame < 870) {
+    // ESCENA 3 (16 - 29 s): Mundo dividido en dos
+    const local = frame - 480;
+    world.hero.visible = false;
+    world.blob.visible = false;
+    world.heroLeft.visible = true;
+    world.heroRight.visible = true;
+    world.divider.visible = true;
+    world.clockGroup.visible = true;
+    world.buildings.forEach((b) => (b.position.y = 0, (b.rotation.z = 0)));
 
-      hero.position.set(0, 0, -progress * 8);
-      animateWalk(hero, 0.28);
+    world.heroLeft.position.set(-2.0, 1.9 + Math.abs(Math.sin(local * 0.38)) * 0.3, -2);
+    world.heroRight.position.set(2.0, 1.9, -2);
+    world.clockHand.rotation.z = -local * 0.04;
+    world.badge.position.set(-2.0, 4.6, -2);
+    setBadge("VIVE YA", "#fef08a", INK);
 
-      timerSprite.visible = true;
-      timerSprite.position.set(0, 4.15, hero.position.z);
-      updateTimer(`${yearsLeft}A 0${(frame % 9) + 1}D`, yearsLeft < 10 ? "#ff4d6d" : "#facc15");
+    cam.position.set(0, 3.8, 10.8);
+    lookTarget.set(0, 2.8, -3.5);
+  } else if (frame < 1230) {
+    // ESCENA 4 (29 - 41 s): La trampa - salta plataformas peligrosas con 40 años intactos
+    const local = frame - 870;
+    const progress = local / 360;
+    world.road.visible = false;
+    world.buildings.forEach((b) => (b.visible = false));
+    world.dangerTiles.forEach((t, i) => {
+      t.visible = true;
+      t.rotation.z = Math.sin(local * 0.14 + i) * 0.1;
+    });
 
-      buildings.forEach((b, i) => {
-        b.visible = true;
-        const dropStart = i * 18;
-        const drop = interpolate(local, [dropStart, dropStart + 60], [0, 1], {
-          extrapolateLeft: "clamp",
-          extrapolateRight: "clamp",
-        });
-        b.position.y = b.userData.baseY - drop * 6.5;
-        b.rotation.z = drop * (i % 2 === 0 ? 0.25 : -0.25);
-        const mat = b.material as THREE.MeshStandardMaterial;
-        mat.emissiveIntensity = interpolate(drop, [0, 1], [0.45, 0.0]);
-      });
+    world.hero.position.set(0, 2.25 + Math.abs(Math.sin(local * 0.25)) * 0.45, -3 - progress * 18);
+    world.blob.position.set(0, 0.45, world.hero.position.z);
+    world.badge.position.set(0, 5.45, world.hero.position.z);
+    const blink = Math.floor(local / 10) % 2 === 0;
+    setBadge(blink ? "40A 00D" : "¡PELIGRO!", blink ? "#dbeafe" : "#fee2e2", blink ? INK : "#b91c1c");
 
-      camera.position.set(Math.sin(progress * Math.PI) * 3.2, 4.0, hero.position.z + 11.5);
-      camera.lookAt(0, 2.4, hero.position.z - 4);
-      scene.background = new THREE.Color(0x140b18);
-    } else if (frame < 870) {
-      // ESCENA 3 (16 - 29s): Mundo dividido en dos carriles
-      const local = frame - 480;
-      hero.visible = false;
-      heroLeft.visible = true;
-      heroRight.visible = true;
-      divider.visible = true;
-      clockHand.visible = true;
-      clockRing.visible = true;
-      timerSprite.visible = false;
+    cam.position.set(5.4, 3.9, world.hero.position.z + 8.5);
+    lookTarget.set(0, 2.6, world.hero.position.z - 2);
+  } else {
+    // ESCENA 5 (41 - 50 s): Atardecer dorado, cámara se aleja hacia el horizonte
+    const local = frame - 1230;
+    const progress = interpolate(local, [0, TOTAL_FRAMES - 1230], [0, 1]);
+    world.buildings.forEach((b) => (b.visible = false));
+    world.sunDisc.visible = true;
 
-      // Lado izquierdo: rápido y dinámico
-      heroLeft.position.set(-2.3, 0, -2 + Math.sin(local * 0.08) * 1.2);
-      animateWalk(heroLeft, 0.48);
+    world.hero.position.set(0, 2.15 + Math.abs(Math.sin(frame * 0.1)) * 0.08, -2 - progress * 5);
+    world.blob.position.set(0, 0.12, world.hero.position.z);
+    world.badge.position.set(0, 5.2, world.hero.position.z);
+    setBadge("00A 01D", "#fef3c7", INK);
 
-      particles.forEach((p, i) => {
-        p.visible = true;
-        p.position.z = ((local * 0.8 + i * 2.5) % 36) - 28;
-      });
+    cam.position.set(0, interpolate(progress, [0, 1], [3.2, 7.8]), interpolate(progress, [0, 1], [7.2, 16.5]));
+    lookTarget.set(0, 3.4, -22);
+  }
 
-      // Lado derecho: quieto viendo el reloj gigante
-      heroRight.position.set(2.3, 0, -2);
-      clockHand.rotation.z = -local * 0.04;
+  cam.lookAt(lookTarget);
+  world.hero.lookAt(cam.position.x, world.hero.position.y, cam.position.z);
+  world.heroLeft.lookAt(cam.position.x, world.heroLeft.position.y, cam.position.z);
+  world.heroRight.lookAt(cam.position.x, world.heroRight.position.y, cam.position.z);
+  noInkFallback(world.root);
 
-      camera.position.set(0, 4.2, 11.5);
-      camera.lookAt(0, 2.5, -5);
-      scene.background = new THREE.Color(0x0b1021);
-    } else if (frame < 1230) {
-      // ESCENA 4 (29 - 41s): La trampa - cruza plataforma rota mientras daño parpadea
-      const local = frame - 870;
-      const progress = local / 360;
-      road.visible = false;
-
-      hero.position.set(0, 0.15 + Math.abs(Math.sin(local * 0.25)) * 0.2, -progress * 18);
-      animateWalk(hero, 0.36);
-
-      dangerTiles.forEach((t, i) => {
-        t.visible = true;
-        const wobble = Math.sin(local * 0.15 + i * 1.2) * 0.18;
-        t.rotation.z = wobble;
-        const mat = t.material as THREE.MeshStandardMaterial;
-        mat.emissiveIntensity = 0.25 + Math.abs(Math.sin(local * 0.2 + i)) * 0.7;
-      });
-
-      timerSprite.visible = true;
-      timerSprite.position.set(0, 4.0, hero.position.z);
-      updateTimer("40A 00D", "#38bdf8");
-
-      damageBarGroup.visible = true;
-      damageBarGroup.position.set(0, 5.15, hero.position.z);
-      const blink = Math.floor(local / 8) % 2 === 0;
-      const fillScale = interpolate(local, [0, 360], [0.2, 1.0]);
-      damageBarFill.scale.x = fillScale;
-      damageBarFill.position.x = -(1.6 * (1 - fillScale));
-      (damageBarFill.material as THREE.MeshBasicMaterial).color.setHex(blink ? 0xef4444 : 0xf97316);
-
-      camera.position.set(4.5, 3.6, hero.position.z + 8.5);
-      camera.lookAt(0, 2.3, hero.position.z - 2);
-      scene.background = new THREE.Color(0x1b0b0e);
-    } else {
-      // ESCENA 5 (41 - 50s): Cierre - cámara sube hacia el horizonte
-      const local = frame - 1230;
-      const progress = interpolate(local, [0, TOTAL_FRAMES - 1230], [0, 1]);
-
-      hero.position.set(0, 0, -2 - progress * 4);
-      animateWalk(hero, 0.12);
-
-      horizonSun.visible = true;
-      timerSprite.visible = true;
-      timerSprite.position.set(0, 4.2, hero.position.z);
-      updateTimer("00A 01D", "#facc15");
-
-      camera.position.set(0, interpolate(progress, [0, 1], [3.4, 9.5]), interpolate(progress, [0, 1], [6.5, 19.5]));
-      camera.lookAt(0, 2.8, -24);
-      scene.background = new THREE.Color(0x130d24);
-    }
-
-    renderer.render(scene, camera);
-  }, [frame]);
+  fx.lens.focus = Math.max(0.5, cam.position.distanceTo(lookTarget));
+  fx.lens.cInf = 0.08;
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "#090c18" }}>
-      <canvas
-        ref={canvasRef}
-        width={width}
-        height={height}
-        style={{ width: "100%", height: "100%", display: "block" }}
-      />
-    </AbsoluteFill>
+    <>
+      <primitive object={world.root} dispose={null} />
+      {post}
+    </>
   );
 };
+
+export const UltimoDia: React.FC = () => (
+  <AbsoluteFill style={{ background: "#cfe3f2" }}>
+    <ThreeCanvas
+      width={1080}
+      height={1920}
+      shadows
+      gl={{ antialias: false, stencil: false, powerPreference: "high-performance", toneMappingExposure: 1.0 }}
+      camera={{ fov: 40, near: 0.2, far: 1500 }}
+    >
+      <Inner />
+    </ThreeCanvas>
+  </AbsoluteFill>
+);
