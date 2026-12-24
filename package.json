@@ -1,0 +1,46 @@
+{
+  "name": "cartoon-short-kit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Remotion + Three.js + React Three Fiber 2D-on-3D cartoon short studio (1080x1920 vertical, low concurrency)",
+  "scripts": {
+    "dev": "remotion studio",
+    "build": "tsc --noEmit",
+    "preview": "remotion preview",
+    "render:stills": "node scripts/bridge-stills.mjs out/bridge/x_ 0,100,400,1000,1500,2000 0.5",
+    "render:stills:sandbox": "BRIDGE_ENTRY=src/sandboxes/bridge_world/index.tsx node scripts/bridge-stills.mjs out/sandbox/world/x_ 0,100,400 0.5",
+    "render:video": "npx remotion render src/index.ts BridgeShort out/bridge/video.mp4 --codec h264 --crf 16 --scale 1 --concurrency 1",
+
+    "shots": "python scripts/bridge_shots.py src/videos/bridge/story.ts",
+    "qa": "python scripts/short_qa.py out/bridge/video.mp4 out/bridge/qa out/bridge/shots.json",
+    "sbs": "python scripts/sbs_sheet.py out/bridge/sbs.jpg --ours out/bridge/x_0.jpg out/bridge/x_400.jpg --ref references/frames/*.jpg",
+    "merge": "python scripts/bridge_merge.py cam,world,mat,char,post",
+    "tsc": "tsc --noEmit"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "^4.0.21",
+    "@remotion/three": "^4.0.21",
+    "@remotion/renderer": "^4.0.21",
+    "@remotion/bundler": "^4.0.21",
+    "three": "^0.170.0",
+    "@react-three/fiber": "^8.16.0",
+    "@react-three/postprocessing": "^4.4.0",
+    "postprocessing": "^6.36.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "@types/node": "^22.0.0",
+    "@types/three": "^0.170.0"
+  },
+  "engines": {
+    "node": ">=18",
+    "npm": ">=9"
+  },
+  "remotion": {
+    "entryPoint": "src/index.ts"
+  }
+}

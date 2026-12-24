@@ -1,0 +1,61 @@
+﻿name: Render 3D Short
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Que quieres renderizar'
+        required: true
+        default: 'stills'
+        type: choice
+        options:
+          - stills
+          - video
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Instalar FFmpeg y dependencias de sistema
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 || sudo apt-get install -y ffmpeg
+
+      - name: Instalar librerias de Python
+        run: pip install numpy pillow edge-tts
+
+      - name: Instalar dependencias de Node.js
+        run: npm install
+
+      - name: Verificar TypeScript
+        run: npm run tsc
+
+      - name: Renderizar imagenes de prueba (stills)
+        if: ${{ inputs.mode == 'stills' }}
+        run: npm run render:stills
+
+      - name: Renderizar video completo (MP4)
+        if: ${{ inputs.mode == 'video' }}
+        run: npm run render:video
+
+      - name: Subir resultado para descargar
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-output-${{ inputs.mode }}
+          path: out/
+          if-no-files-found: warn
