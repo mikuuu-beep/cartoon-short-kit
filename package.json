@@ -9,7 +9,7 @@
     "preview": "remotion preview",
     "render:stills": "node scripts/bridge-stills.mjs out/bridge/x_ 0,100,400,1000,1500,2000 0.5",
     "render:stills:sandbox": "BRIDGE_ENTRY=src/sandboxes/bridge_world/index.tsx node scripts/bridge-stills.mjs out/sandbox/world/x_ 0,100,400 0.5",
-    "render:video": "npx remotion render src/index.ts BridgeShort out/bridge/video.mp4 --codec h264 --crf 16 --scale 1 --concurrency 1",
+    "render:video": "node scripts/bridge-video.mjs out/bridge/video.mp4 1",
 
     "shots": "python scripts/bridge_shots.py src/videos/bridge/story.ts",
     "qa": "python scripts/short_qa.py out/bridge/video.mp4 out/bridge/qa out/bridge/shots.json",
