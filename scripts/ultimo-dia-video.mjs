@@ -11,7 +11,7 @@ const frameRange = rangeArg ? rangeArg.split("-").map(Number) : undefined;
 fs.mkdirSync(path.dirname(outPath), { recursive: true });
 
 const browserExecutable = null;
-const chromiumOptions = { gl: "swangle" };
+const chromiumOptions = { gl: "angle-egl" };
 
 const serveUrl = await bundle({
   entryPoint: path.resolve(process.env.BRIDGE_ENTRY || "src/index.ts"),
