@@ -283,7 +283,7 @@ export function buildOrbit() {
   const sunLabel = labelSprite("SOL", { bg: "rgba(42, 28, 6, 0.92)", fg: "#ffd76a", border: "#ffb347", width: 1.0, height: 0.23 });
   sunLabel.position.set(-2.45, 3.95, 0.5);
   group.add(sunLabel);
-  const satLabel = labelSprite("SATÉLITE EE. UU.", { bg: "rgba(8, 18, 38, 0.92)", fg: "#d8e8ff", border: "#5a8fe0", width: 2.6, height: 0.58 });
+  const satLabel = labelSprite("SATÉLITE SOVIÉTICO", { bg: "rgba(8, 18, 38, 0.92)", fg: "#d8e8ff", border: "#5a8fe0", width: 3.0, height: 0.58 });
   satLabel.position.set(1.35, 4.72, 0.7);
   group.add(satLabel);
   const cloudLabel = labelSprite("NUBES ALTAS", { bg: "rgba(10, 22, 34, 0.92)", fg: "#eaf3ff", border: "#9fc2e8", width: 2.0, height: 0.46 });

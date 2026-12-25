@@ -263,7 +263,7 @@ const Inner: React.FC<{ on: PostToggles }> = ({ on }) => {
     } else {
       const l = sf - S5A_END;
       const u = smooth(ramp(l, 0, 102));
-      shotCut(cam, target, [-1.0, 3.02, -5.7], [-0.72, 2.96, -5.0], [1.4, 2.95, 1.2], [1.4, 2.95, 1.2], u);
+      shotCut(cam, target, [-1.5, 3.0, -5.6], [-1.2, 2.95, -5.0], [2.5, 3.0, 4.0], [2.5, 3.0, 4.0], u);
       view = "back";
       expr = "neutral";
       lensCoc = 4;

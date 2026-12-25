@@ -95,8 +95,8 @@ export function localFrame(frame: number): number {
 
 // ---- scene 3: the five arcs ---------------------------------------------------------------
 // Local frames of scene 3 when each arc starts drawing. Arc 1 is already complete (it appeared in scene 2).
-export const S3_ARC_AT = [0, 76, 148, 181, 208];
-export const S3_SHAKE_AT = 208; // local frame of the fifth arc -> slight camera shake (6.93 s into the scene)
+export const S3_ARC_AT = [0, 76, 100, 124, 148];
+export const S3_SHAKE_AT = 148; // local frame of the fifth arc -> slight camera shake (4.93 s into the scene)
 export const S3_ARC_DRAW_FRAMES = 16;
 export const S3_TO_RADAR = 76; // local cut: Petrov -> radar close-up (arc 2 starts drawing on the cut)
 export const S3_BACK_TO_PETROV = 226; // local cut: radar -> Petrov reaction after the fifth arc
