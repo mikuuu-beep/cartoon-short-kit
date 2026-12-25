@@ -13,6 +13,12 @@ export type ActorStyle = {
   hair: string;
   scarf?: string;
   mood?: ActorMood;
+  /** Gorra de plato opcional (color de la corona). */
+  cap?: string;
+  /** Bigote estilo Petrov. */
+  mustache?: boolean;
+  /** Guerrera militar: tablas en el cuello, charreteras y botones en lugar de camisa. */
+  uniform?: boolean;
 };
 
 function drawCharacterCanvas(
@@ -93,7 +99,44 @@ function drawCharacterCanvas(
   ctx.fillStyle = shade;
   ctx.fillRect(cx + torsoW * 0.14, torsoTop, torsoW * 0.45, torsoBot - torsoTop);
 
-  if (view !== "back") {
+  if (view !== "back" && style.uniform) {
+    // Guerrera: tablas rojas en el cuello, placket central y botones dorados
+    const px = isTurn ? cx + 10 : cx;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(px, torsoTop + 6);
+    ctx.lineTo(px, torsoBot - 2);
+    ctx.stroke();
+
+    // tablas del cuello
+    for (const s of [-1, 1]) {
+      ctx.save();
+      ctx.translate(px + s * 21, torsoTop + 16);
+      ctx.rotate(s * 0.28);
+      ctx.fillStyle = "#c62828";
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(-11, -15, 22, 30, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#f5c43d";
+      ctx.fillRect(-7, -4, 14, 4);
+      ctx.restore();
+    }
+    // botones
+    ctx.fillStyle = "#f5c43d";
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2.5;
+    for (let b = 0; b < 3; b++) {
+      const by = torsoTop + 62 + b * 28;
+      ctx.beginPath();
+      ctx.arc(px + 9, by, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  } else if (view !== "back") {
     const shirtW = isTurn ? 34 : 42;
     const shirtX = isTurn ? cx - shirtW / 2 + 12 : cx - shirtW / 2;
     ctx.fillStyle = "#ffffff";
@@ -116,6 +159,30 @@ function drawCharacterCanvas(
     ctx.stroke();
   }
   ctx.restore();
+
+  // --- CHARRETERAS Y CINTURÓN (guerrera) ---
+  if (style.uniform) {
+    ctx.save();
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 4.5;
+    for (const s of [-1, 1]) {
+      const ex = cx + s * (torsoW / 2 - (s < 0 ? 22 : 16));
+      ctx.fillStyle = "#c62828";
+      ctx.beginPath();
+      ctx.roundRect(ex - 17, torsoTop + 4, 34, 14, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#f5c43d";
+      ctx.fillRect(ex - 5, torsoTop + 4, 10, 14);
+    }
+    ctx.fillStyle = "#2a2018";
+    ctx.fillRect(cx - torsoW / 2 + 3, torsoBot - 30, torsoW - 6, 16);
+    ctx.strokeRect(cx - torsoW / 2 + 3, torsoBot - 30, torsoW - 6, 16);
+    ctx.fillStyle = "#f5c43d";
+    ctx.fillRect((isTurn ? cx + 8 : cx) - 11, torsoBot - 33, 22, 22);
+    ctx.strokeRect((isTurn ? cx + 8 : cx) - 11, torsoBot - 33, 22, 22);
+    ctx.restore();
+  }
 
   ctx.strokeStyle = ink;
   ctx.lineWidth = 7.5;
@@ -209,6 +276,54 @@ function drawCharacterCanvas(
   }
   ctx.restore();
 
+  // --- GORRA DE PLATO OPCIONAL ---
+  if (style.cap) {
+    const capY = headY - headRy + 4;
+    ctx.save();
+    ctx.strokeStyle = ink;
+    ctx.lineJoin = "round";
+    // corona
+    ctx.fillStyle = style.cap;
+    ctx.lineWidth = 7.5;
+    ctx.beginPath();
+    ctx.roundRect(cx - headRx - 12, headY - headRy - 46, headRx * 2 + 24, 72, 30);
+    ctx.fill();
+    ctx.stroke();
+    // galón rojo
+    ctx.fillStyle = "#8f2220";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.roundRect(cx - headRx - 4, capY - 26, headRx * 2 + 8, 34, 12);
+    ctx.fill();
+    ctx.stroke();
+    if (view === "back") {
+      // vista trasera: franja roja y costura, sin visera ni emblema
+      ctx.fillStyle = "#8f2220";
+      ctx.fillRect(cx - 5, capY - 26, 10, 76);
+    } else {
+      // emblema dorado
+      ctx.fillStyle = "#f5c43d";
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(cx, capY - 9, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // visera
+      ctx.fillStyle = "#15121b";
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(cx - headRx + 6, capY + 8);
+      ctx.quadraticCurveTo(cx, capY + 44, cx + headRx - 6, capY + 8);
+      ctx.quadraticCurveTo(cx, capY + 22, cx - headRx + 6, capY + 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   // --- CARA EXPRESIVA ---
   if (view !== "back") {
     const ey = headY + 4;
@@ -260,6 +375,17 @@ function drawCharacterCanvas(
       drawStick(cx + 14, ey - 28, cx + 36, ey - 20, 6, ink);
     }
 
+    if (style.mustache) {
+      ctx.strokeStyle = "#3b2416";
+      ctx.lineWidth = 10;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(cx - 32, ey + 22);
+      ctx.quadraticCurveTo(cx - 14, ey + 14, cx, ey + 22);
+      ctx.quadraticCurveTo(cx + 14, ey + 14, cx + 32, ey + 22);
+      ctx.stroke();
+    }
+
     ctx.strokeStyle = ink;
     ctx.lineWidth = 6;
     ctx.lineCap = "round";
@@ -294,11 +420,9 @@ export class ToonActor {
   private style: ActorStyle;
   private cache = new Map<string, THREE.CanvasTexture>();
   private lastKey = "";
-  private baseW: number;
 
   constructor(style: ActorStyle, width = 2.3, height = 3.9) {
     this.style = style;
-    this.baseW = width;
     const initTex = this.getTex("front", 0, false);
     this.mat = new THREE.MeshBasicMaterial({
       map: initTex,
@@ -343,6 +467,11 @@ export class ToonActor {
     const sign = opts.view === "side" ? (opts.facing ?? 1) : 1;
     this.mesh.scale.x = sign;
     this.mesh.lookAt(opts.camPos.x, this.mesh.position.y, opts.camPos.z);
+  }
+
+  /** Multiplica el dibujo por un color: tinte de la luz de la escena (blanco = sin tinte). */
+  setTint(color: THREE.ColorRepresentation) {
+    this.mat.color.set(color);
   }
 }
 

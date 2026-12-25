@@ -1,4 +1,4 @@
-name: Render 3D Short
+name: Render Petrov Short
 
 on:
   workflow_dispatch:
@@ -15,7 +15,7 @@ on:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 180
 
     steps:
       - name: Descargar repositorio
@@ -52,6 +52,10 @@ jobs:
 
       - name: Renderizar video completo (MP4)
         if: ${{ inputs.mode == 'video' }}
+        env:
+          # Los runners de GitHub no tienen GPU: draft a 0.5x con ANGLE/SwiftShader. En Colab (GPU) usa `npm run render:video` a 1x.
+          PETROV_SCALE: '0.5'
+          PETROV_GL: 'angle-egl'
         run: npm run render:video
 
       - name: Subir resultado para descargar

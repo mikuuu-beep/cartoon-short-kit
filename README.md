@@ -6,6 +6,25 @@ It makes 55-70 s vertical animated story shorts: 2D characters in a colourful 3D
 
 Proven on **The Bridge That Fell for a Song**, a 67 s short about the 1831 Broughton bridge.
 
+## Current short: `Petrov` (60.0 s, 1080x1920, 30 fps)
+
+*“Petrov: la noche en que no respondió la máquina”* — 26 September 1983, Serpukhov-15: the Soviet duty officer who
+decided the five “incoming US missiles” on the Oko screen were a false alarm. Eight continuous scenes
+(1800 frames = 60.0 s), one reused bunker world + an orbit diagram, all in `src/videos/petrov/`:
+
+| File | What it does |
+|---|---|
+| `story.ts` | Scene spans, Spanish captions (the VO script word for word), cut points, easing helpers |
+| `textures.ts` | Canvas-generated radar (`LANZAMIENTO: n`), ground radar, countdown, wall sign, phone label, hand |
+| `bunker.ts` | Bunker set, lights, Petrov (`ToonActor` with uniform + cap), phone, radar screens, hand props |
+| `orbit.ts` | Scene 7b: Sun → clouds → satellite reflection diagram |
+| `fonts.ts` | `FontFace` loader for the bundled fonts in `public/fonts/` |
+| `Overlays.tsx` | Subtitles, `1983 / SERPUKHOV-15` label, `5` vs `CIENTOS` overlay, final question card |
+| `Petrov.tsx` | Composition: per-frame staging, lighting mix, post chain (Ink, DOF, Bloom, Tone, Grade) |
+
+Commands: `npm run dev` (Studio), `npm run render:stills` (17 key frames), `npm run render:video` (full 1080p via
+`angle-egl`, e.g. in Google Colab), `npm run render:video:draft` (first 2 s at 0.5x). See `RENDER_CONFIG.md`.
+
 ## What's inside
 | Path | What it is |
 |---|---|

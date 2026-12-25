@@ -1,7 +1,7 @@
 ﻿import React from "react";
 import { Composition } from "remotion";
 import { BridgeShort, BRIDGE_FRAMES } from "./videos/bridge/Bridge";
-import { UltimoDia } from "./videos/ultimo-dia/UltimoDia";
+import { Petrov, PETROV_FRAMES } from "./videos/petrov/Petrov";
 
 export const WIDTH = 1080;
 export const HEIGHT = 1920;
@@ -18,9 +18,9 @@ export const Root: React.FC = () => (
       height={HEIGHT}
     />
     <Composition
-      id="UltimoDia"
-      component={UltimoDia}
-      durationInFrames={1500}
+      id="Petrov"
+      component={Petrov}
+      durationInFrames={PETROV_FRAMES}
       fps={FPS}
       width={WIDTH}
       height={HEIGHT}
