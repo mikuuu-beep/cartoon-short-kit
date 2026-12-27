@@ -2,6 +2,13 @@
 import { Composition } from "remotion";
 import { BridgeShort, BRIDGE_FRAMES } from "./videos/bridge/Bridge";
 import { Petrov, PETROV_FRAMES } from "./videos/petrov/Petrov";
+import { Ch1Hook } from "./somerton/Ch1Hook";
+import { Ch2NoLabels } from "./somerton/Ch2NoLabels";
+import { Ch3BookCode } from "./somerton/Ch3BookCode";
+import { Ch4NurseSpy } from "./somerton/Ch4NurseSpy";
+import { Ch5DnaTwist } from "./somerton/Ch5DnaTwist";
+import { Ch6OpenQuestions } from "./somerton/Ch6OpenQuestions";
+import { CHAPTER_BY_ID } from "./somerton/story";
 
 export const WIDTH = 1080;
 export const HEIGHT = 1920;
@@ -24,6 +31,54 @@ export const Root: React.FC = () => (
       fps={FPS}
       width={WIDTH}
       height={HEIGHT}
+    />
+    <Composition
+      id="Somerton-Ch1"
+      component={Ch1Hook}
+      durationInFrames={CHAPTER_BY_ID.ch1.durationInFrames}
+      fps={30}
+      width={1920}
+      height={1080}
+    />
+    <Composition
+      id="Somerton-Ch2"
+      component={Ch2NoLabels}
+      durationInFrames={CHAPTER_BY_ID.ch2.durationInFrames}
+      fps={30}
+      width={1920}
+      height={1080}
+    />
+    <Composition
+      id="Somerton-Ch3"
+      component={Ch3BookCode}
+      durationInFrames={CHAPTER_BY_ID.ch3.durationInFrames}
+      fps={30}
+      width={1920}
+      height={1080}
+    />
+    <Composition
+      id="Somerton-Ch4"
+      component={Ch4NurseSpy}
+      durationInFrames={CHAPTER_BY_ID.ch4.durationInFrames}
+      fps={30}
+      width={1920}
+      height={1080}
+    />
+    <Composition
+      id="Somerton-Ch5"
+      component={Ch5DnaTwist}
+      durationInFrames={CHAPTER_BY_ID.ch5.durationInFrames}
+      fps={30}
+      width={1920}
+      height={1080}
+    />
+    <Composition
+      id="Somerton-Ch6"
+      component={Ch6OpenQuestions}
+      durationInFrames={CHAPTER_BY_ID.ch6.durationInFrames}
+      fps={30}
+      width={1920}
+      height={1080}
     />
   </>
 );

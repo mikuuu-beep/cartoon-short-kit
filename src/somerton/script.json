@@ -1,0 +1,309 @@
+{
+  "fps": 30,
+  "title": "TAMÁM SHUD — El caso del Hombre de Somerton",
+  "chapters": [
+    { "id": "ch1", "number": 1, "title": "El gancho", "label": "EL GANCHO", "targetStartSec": 0, "targetEndSec": 50 },
+    { "id": "ch2", "number": 2, "title": "Un hombre sin etiquetas", "label": "UN HOMBRE SIN ETIQUETAS", "targetStartSec": 50, "targetEndSec": 165 },
+    { "id": "ch3", "number": 3, "title": "El libro y el código", "label": "EL LIBRO Y EL CÓDIGO", "targetStartSec": 165, "targetEndSec": 270 },
+    { "id": "ch4", "number": 4, "title": "La enfermera y el espía", "label": "LA ENFERMERA Y EL ESPÍA", "targetStartSec": 270, "targetEndSec": 390 },
+    { "id": "ch5", "number": 5, "title": "El giro, 74 años después", "label": "EL GIRO, 74 AÑOS DESPUÉS", "targetStartSec": 390, "targetEndSec": 525 },
+    { "id": "ch6", "number": 6, "title": "Lo que sigue sin respuesta", "label": "LO QUE SIGUE SIN RESPUESTA", "targetStartSec": 525, "targetEndSec": 585 }
+  ],
+  "segments": [
+    {
+      "id": "seg_01", "chapter": "ch1",
+      "text": "Este hombre está recostado contra el muro de una playa. Las piernas estiradas, los pies cruzados. Sobre el cuello del abrigo descansa un cigarrillo a medio fumar.",
+      "silenceBeforeSec": 0.8, "silenceAfterSec": 0.35, "visualCue": "beach_wide", "onScreenText": "1 DIC 1948 · PLAYA DE SOMERTON"
+    },
+    {
+      "id": "seg_02", "chapter": "ch1",
+      "text": "Durante horas, quienes pasaron por la orilla creyeron que era otro viajero vencido por el cansancio, dormido tras una noche larga. Pero la mañana avanzó, el sol subió... y él no se movió ni una sola vez.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.25, "visualCue": "beach_pan", "onScreenText": "EL SOL SUBIÓ... ÉL NO SE MOVIÓ"
+    },
+    {
+      "id": "seg_03", "chapter": "ch1",
+      "text": "Parece dormido. No lo está.",
+      "silenceBeforeSec": 0.25, "silenceAfterSec": 1.5, "visualCue": "beach_close", "onScreenText": "PARECE DORMIDO. NO LO ESTÁ."
+    },
+    {
+      "id": "seg_04", "chapter": "ch1",
+      "text": "No tiene heridas ni señales de pelea. No lleva billetera. No tiene nombre. Alguien arrancó con cuidado las etiquetas de su ropa. Y en un bolsillo tan pequeño y escondido que la policía tardaría meses en descubrirlo, espera un trozo de papel enrollado con dos palabras en persa: Tamám Shud.",
+      "silenceBeforeSec": 0.3, "silenceAfterSec": 0.3, "visualCue": "paper_persian", "onScreenText": "TAMÁM SHUD"
+    },
+    {
+      "id": "seg_05", "chapter": "ch1",
+      "text": "«Se acabó».",
+      "silenceBeforeSec": 0.2, "silenceAfterSec": 1.0, "visualCue": "paper_persian", "onScreenText": "«SE ACABÓ»"
+    },
+    {
+      "id": "seg_06", "chapter": "ch1",
+      "text": "Pero para los detectives de aquella mañana, todo apenas estaba por empezar.",
+      "silenceBeforeSec": 0.2, "silenceAfterSec": 2.0, "visualCue": "title_card", "onScreenText": "TAMÁM SHUD"
+    },
+
+    {
+      "id": "seg_07", "chapter": "ch2",
+      "text": "Antes de pensar en conspiraciones, hagamos lo que hace cualquier forense: mirar lo que dejó encima.",
+      "silenceBeforeSec": 0.4, "silenceAfterSec": 0.25, "visualCue": "table_wide", "onScreenText": "EVIDENCIAS PERSONALES"
+    },
+    {
+      "id": "seg_08", "chapter": "ch2",
+      "text": "Un boleto de tren sin usar. Un boleto de bus. Un peine de aluminio fabricado en Estados Unidos. Chicles. Fósforos. Y una cajetilla de cigarrillos de una marca que, por dentro, llevaba tabaco de otra distinta. Un detalle mínimo, casi absurdo, que suele indicar hábito o descuido... o alguien que simplemente mezcló lo que tenía a mano.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.3, "visualCue": "table_truck", "onScreenText": "OBJETOS SIN PROCEDENCIA"
+    },
+    {
+      "id": "seg_09", "chapter": "ch2",
+      "text": "Nada que diga de dónde vino.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.45, "visualCue": "table_detail", "onScreenText": "NADA QUE DIGA DE DÓNDE VINO"
+    },
+    {
+      "id": "seg_10", "chapter": "ch2",
+      "text": "Tiene entre 40 y 45 años y goza de una forma física notable. Sus manos no están curtidas: no parecen las de un obrero. Sus pantorrillas están tan marcadas que el examinador comenta que recuerdan a las de un bailarín. Las fotografías de su rostro recorren los periódicos del país. Sus huellas digitales se envían a los archivos.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.3, "visualCue": "report_age", "onScreenText": "40–45 AÑOS · COMPLEXIÓN ATLÉTICA"
+    },
+    {
+      "id": "seg_11", "chapter": "ch2",
+      "text": "Nadie lo reclama. Nadie lo conoce.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.5, "visualCue": "table_empty", "onScreenText": "NADIE LO RECLAMA"
+    },
+    {
+      "id": "seg_12", "chapter": "ch2",
+      "text": "Entonces llega el primer paso forense: la autopsia. El resultado inquieta más de lo que aclara. Los órganos están congestionados y hay sangre en el estómago. El patólogo queda convencido de que no se trata de una muerte natural. Su intuición le apunta hacia un veneno.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.3, "visualCue": "autopsy_cold", "onScreenText": "AUTOPSIA · 1948"
+    },
+    {
+      "id": "seg_13", "chapter": "ch2",
+      "text": "Pero el problema es devastador: los análisis toxicológicos no encuentran absolutamente nada.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.5, "visualCue": "tox_empty", "onScreenText": "TOXICOLOGÍA: NEGATIVO"
+    },
+    {
+      "id": "seg_14", "chapter": "ch2",
+      "text": "Seis semanas después, la investigación da un giro inesperado. En el depósito de equipaje de la estación de tren de Adelaida aparece una maleta que nadie fue a retirar. Los registros indican que la dejaron el día anterior a la muerte.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.3, "visualCue": "station_case", "onScreenText": "ESTACIÓN DE ADELAIDA · 6 SEMANAS DESPUÉS"
+    },
+    {
+      "id": "seg_15", "chapter": "ch2",
+      "text": "Al abrirla, el contenido parece confirmar el vínculo: ropa sin etiquetas, pantuflas, unas tijeras afiladas, un cuchillo recortado... y un carrete de hilo encerado de color naranja, prácticamente imposible de conseguir en Australia en esa época. El mismo hilo exacto con el que estaba remendado un bolsillo del pantalón del muerto.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.25, "visualCue": "case_detail", "onScreenText": "HILO NARANJA ENCERADO"
+    },
+    {
+      "id": "seg_16", "chapter": "ch2",
+      "text": "Es su maleta.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.4, "visualCue": "case_zoom", "onScreenText": "ES SU MALETA"
+    },
+    {
+      "id": "seg_17", "chapter": "ch2",
+      "text": "Y esta vez, quien borró su identidad cometió un error. En una corbata todavía se lee un nombre: T. Keane. En otras prendas aparecen variaciones del mismo apellido: Keane y Kean.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.3, "visualCue": "tie_keane", "onScreenText": "T. KEANE · KEANE · KEAN"
+    },
+    {
+      "id": "seg_18", "chapter": "ch2",
+      "text": "Por primera vez en semanas, la policía cree tener una puerta de entrada. Buscan registros, desapariciones, viajeros con ese nombre en todo el país. No encuentran a ningún T. Keane perdido.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.35, "visualCue": "records_search", "onScreenText": "BÚSQUEDA NACIONAL: SIN RESULTADOS"
+    },
+    {
+      "id": "seg_19", "chapter": "ch2",
+      "text": "Guarden ese apellido en la memoria. Porque va a volver cuando menos lo esperen.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 1.5, "visualCue": "investigator_closeup", "onScreenText": "GUARDEN ESE APELLIDO"
+    },
+
+    {
+      "id": "seg_20", "chapter": "ch3",
+      "text": "Junio de 1949. Ya pasó medio año y el caso se enfría. Es entonces cuando alguien decide revisar, una vez más, las costuras del pantalón. Escondido en la pretina hay un bolsillo diminuto, casi invisible, pensado para un reloj antiguo.",
+      "silenceBeforeSec": 0.8, "silenceAfterSec": 0.3, "visualCue": "trouser_pocket", "onScreenText": "JUNIO DE 1949"
+    },
+    {
+      "id": "seg_21", "chapter": "ch3",
+      "text": "Dentro está aquel papelito enrollado: Tamám Shud.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.3, "visualCue": "paper_magnify", "onScreenText": "TAMÁM SHUD"
+    },
+    {
+      "id": "seg_22", "chapter": "ch3",
+      "text": "Los bibliotecarios identifican la frase casi de inmediato. Son las últimas palabras del Rubaiyat, de Omar Khayyam: una colección de poemas del siglo once sobre la fugacidad de la existencia y el final inevitable de la vida.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.3, "visualCue": "book_quote", "onScreenText": "RUBAIYAT · OMAR KHAYYAM · SIGLO XI"
+    },
+    {
+      "id": "seg_23", "chapter": "ch3",
+      "text": "Alguien no solo imprimió esa frase. La arrancó de un ejemplar físico. Y la policía lanza un llamado público: quieren encontrar el libro mutilado.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.3, "visualCue": "book_torn", "onScreenText": "EJEMPLAR MUTILADO"
+    },
+    {
+      "id": "seg_24", "chapter": "ch3",
+      "text": "La respuesta llega de un hombre que recuerda un incidente extraño. Meses atrás había encontrado una copia del Rubaiyat dentro de un auto descapotable estacionado en Glenelg, a poca distancia de la playa. Nadie reclamó el libro y él se lo había guardado.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.3, "visualCue": "glenelg_car", "onScreenText": "GLENELG · AUSTRALIA DEL SUR"
+    },
+    {
+      "id": "seg_25", "chapter": "ch3",
+      "text": "Cuando los detectives abren la última página, falta un fragmento en la esquina. Encajan el trozo de papel. Coincide.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.35, "visualCue": "torn_fit", "onScreenText": "COINCIDE"
+    },
+    {
+      "id": "seg_26", "chapter": "ch3",
+      "text": "Pero el verdadero enigma no estaba en el frente. Estaba detrás. Al mirar la contraportada a contraluz, aparecen marcas de lápiz casi borradas, dejadas sobre letras mayúsculas dispuestas en cinco líneas:",
+      "silenceBeforeSec": 0.15, "silenceAfterSec": 4.0, "visualCue": "book_uv", "onScreenText": "CINCO LÍNEAS"
+    },
+    {
+      "id": "seg_27", "chapter": "ch3",
+      "text": "Detengan la imagen unos segundos si quieren probar suerte. Fíjense en cómo se repite la M, en la línea tachada, en esa estructura que se parece inquietantemente a iniciales de palabras... pero que no forma frase alguna. Criptógrafos, militares y aficionados llevan más de siete décadas estudiándola. El texto es demasiado corto para descifrarlo con certeza estadística, y hasta hoy nadie ha presentado una solución que convenza a todos.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.35, "visualCue": "code_hold", "onScreenText": "CÓDIGO SIN RESOLVER"
+    },
+    {
+      "id": "seg_28", "chapter": "ch3",
+      "text": "Sin embargo, justo al lado de esas letras ilegibles había algo que no requería ningún descifrado. Un número de teléfono escrito a lápiz.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.4, "visualCue": "phone_pencil", "onScreenText": "NÚMERO DE TELÉFONO"
+    },
+    {
+      "id": "seg_29", "chapter": "ch3",
+      "text": "Y en el instante en que la policía toca esa puerta, la historia cambia por completo.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 1.5, "visualCue": "phone_fade", "onScreenText": "MID-ROLL #1"
+    },
+
+    {
+      "id": "seg_30", "chapter": "ch4",
+      "text": "El número pertenece a Jessica Thomson, una enfermera de 27 años. Vive a unos 400 metros del punto exacto donde apareció el cuerpo.",
+      "silenceBeforeSec": 1.0, "silenceAfterSec": 0.3, "visualCue": "map_400m", "onScreenText": "400 METROS"
+    },
+    {
+      "id": "seg_31", "chapter": "ch4",
+      "text": "Al hablar con la policía, ella niega saber quién es el hombre. Pero deja caer un dato que hiela la sangre: a finales de 1948, un desconocido preguntó por ella a un vecino mientras no estaba en casa.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.3, "visualCue": "map_house", "onScreenText": "JESSICA THOMSON · 27 AÑOS"
+    },
+    {
+      "id": "seg_32", "chapter": "ch4",
+      "text": "Los detectives necesitan comprobar si realmente dice la verdad, así que la llevan a observar el busto de yeso moldeado directamente sobre el rostro del fallecido.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.3, "visualCue": "bust_reveal", "onScreenText": "BUSTO DE YESO"
+    },
+    {
+      "id": "seg_33", "chapter": "ch4",
+      "text": "Según anota el detective a cargo, al verlo ella quedó completamente desconcertada, como si estuviera a punto de desmayarse. El técnico que esculpió la pieza recordaría años después un gesto aún más inquietante: ella apartó la mirada de inmediato y no quiso volver a mirarlo jamás.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.3, "visualCue": "bust_heartbeat", "onScreenText": "REACCIÓN: DESCONCIERTO"
+    },
+    {
+      "id": "seg_34", "chapter": "ch4",
+      "text": "Y aun así, su respuesta no cambió. Dijo no conocerlo.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.5, "visualCue": "bust_back", "onScreenText": "«NO LO CONOZCO»"
+    },
+    {
+      "id": "seg_35", "chapter": "ch4",
+      "text": "Pero los investigadores no se detienen y encuentran otra conexión directa. En 1945, la misma Jessica le había regalado un ejemplar del Rubaiyat a un militar llamado Alf Boxall.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.3, "visualCue": "boxall_book", "onScreenText": "1945 · ALF BOXALL"
+    },
+    {
+      "id": "seg_36", "chapter": "ch4",
+      "text": "De golpe, el rompecabezas parece armarse frente a sus ojos. La playa. El número. El libro de poemas. El muerto tiene que ser Alf Boxall.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 1.0, "visualCue": "board_connect", "onScreenText": "LA PLAYA · EL NÚMERO · EL LIBRO"
+    },
+    {
+      "id": "seg_37", "chapter": "ch4",
+      "text": "Solo hay un problema. Alf Boxall está vivo. Trabaja en un depósito de autobuses en Sídney. Y cuando le piden revisar su copia del Rubaiyat, la última página sigue intacta.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.35, "visualCue": "boxall_alive", "onScreenText": "ALF BOXALL ESTÁ VIVO"
+    },
+    {
+      "id": "seg_38", "chapter": "ch4",
+      "text": "Con esa puerta cerrada, nace la leyenda que dominó el caso durante generaciones.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.4, "visualCue": "legend_grain", "onScreenText": "NACE LA LEYENDA"
+    },
+    {
+      "id": "seg_39", "chapter": "ch4",
+      "text": "Es finales de 1948, el amanecer de la Guerra Fría. En Australia del Sur hay una zona de pruebas militares y una mina de uranio estratégica. Boxall había trabajado en inteligencia. El muerto no lleva identidad, esconde una secuencia de letras que parece un código cifrado y quizá murió por una sustancia casi imposible de rastrear en la época, como la digitalis.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.3, "visualCue": "coldwar_board", "onScreenText": "GUERRA FRÍA · 1948"
+    },
+    {
+      "id": "seg_40", "chapter": "ch4",
+      "text": "La pregunta era inevitable: ¿estábamos frente a un espía silenciado?",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.5, "visualCue": "spy_question", "onScreenText": "¿UN ESPÍA SILENCIADO?"
+    },
+    {
+      "id": "seg_41", "chapter": "ch4",
+      "text": "Es una teoría seductora. Limpia. Cinematográfica. El único problema es que la policía no puede probar una sola pieza.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.4, "visualCue": "theory_doubt", "onScreenText": "TEORÍA SEDUCTORA · SIN PRUEBAS"
+    },
+    {
+      "id": "seg_42", "chapter": "ch4",
+      "text": "En 1949 lo entierran en una tumba sin nombre. Años después, alguien anónimo comienza a dejar flores sobre su lápida. Como si alguien, en algún lugar, nunca hubiera olvidado quién era.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 2.0, "visualCue": "grave_flowers", "onScreenText": "TUMBA SIN NOMBRE · 1949"
+    },
+
+    {
+      "id": "seg_43", "chapter": "ch5",
+      "text": "Con el paso de las décadas, el misterio pareció volverse indestructible. La maleta fue destruida. El libro original se perdió. Los testigos envejecieron y se fueron. Jessica Thomson murió en 2007; si guardaba algún secreto, decidió llevárselo consigo.",
+      "silenceBeforeSec": 1.0, "silenceAfterSec": 0.3, "visualCue": "file_archive", "onScreenText": "74 AÑOS DESPUÉS"
+    },
+    {
+      "id": "seg_44", "chapter": "ch5",
+      "text": "Sin embargo, quedaba un detalle invisible que en 1949 nadie podía descifrar. Atrapados en el yeso del busto habían quedado varios cabellos del muerto.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.4, "visualCue": "bust_hairs", "onScreenText": "CABELLOS EN EL YESO"
+    },
+    {
+      "id": "seg_45", "chapter": "ch5",
+      "text": "En 2021, la policía autoriza la exhumación del cuerpo para sus propias pruebas. En paralelo, el profesor Derek Abbott —un investigador que llevaba años obsesionado con resolver el caso— logra trabajar junto a la genealogista forense Colleen Fitzpatrick utilizando el ADN extraído de aquellos cabellos.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.3, "visualCue": "dna_exhume", "onScreenText": "2021 · EXHUMACIÓN · ADN"
+    },
+    {
+      "id": "seg_46", "chapter": "ch5",
+      "text": "La técnica no funciona como en las películas. No busca el nombre exacto en una base de datos criminal; rastrea fragmentos compartidos con primos lejanos y luego reconstruye árboles familiares enteros, generación tras generación, cruzando actas de nacimiento y matrimonio hasta que todas las líneas convergen en una sola persona.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.3, "visualCue": "dna_tree", "onScreenText": "GENEALOGÍA FORENSE"
+    },
+    {
+      "id": "seg_47", "chapter": "ch5",
+      "text": "En julio de 2022 anuncian su hallazgo.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 1.0, "visualCue": "dna_date", "onScreenText": "JULIO DE 2022"
+    },
+    {
+      "id": "seg_48", "chapter": "ch5",
+      "text": "El hombre de Somerton tenía nombre: Carl «Charles» Webb. Nacido en Melbourne en 1905. Fabricante de instrumentos eléctricos.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.35, "visualCue": "dna_name", "onScreenText": "CARL «CHARLES» WEBB · 1905"
+    },
+    {
+      "id": "seg_49", "chapter": "ch5",
+      "text": "¿Recuerdan aquel apellido imposible de la corbata, T. Keane? La hermana mayor de Webb se apellidaba, de casada, Keane. La misteriosa ropa marcada no pertenecía a ningún agente encubierto: pudo haber salido de su propia familia.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.3, "visualCue": "dna_keane", "onScreenText": "KEANE · HERMANA MAYOR"
+    },
+    {
+      "id": "seg_50", "chapter": "ch5",
+      "text": "Cuando los investigadores reconstruyen su vida, la sombra del espía se desvanece y deja paso a algo mucho más humano... y mucho más triste.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.45, "visualCue": "dna_silhouette", "onScreenText": "LA SOMBRA DEL ESPÍA"
+    },
+    {
+      "id": "seg_51", "chapter": "ch5",
+      "text": "A Webb le apasionaban la poesía y las apuestas de caballos. En pocos años había perdido a varios familiares cercanos. Su esposa, Dorothy, declaró años antes en registros de su separación que él escribía poemas sobre la muerte y atravesaba episodios severos de sufrimiento emocional. También lo acusó de años de maltrato. Ella lo abandonó en 1946. En 1947, el rastro documental de Charles Webb se borra por completo.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.35, "visualCue": "dna_life", "onScreenText": "POESÍA · APUESTAS DE CABALLOS · 1946–1947"
+    },
+    {
+      "id": "seg_52", "chapter": "ch5",
+      "text": "A partir de ese retrato, Derek Abbott sostiene dos hipótesis principales: que Webb se quitó la vida y que aquellas cinco líneas en la contraportada del libro quizá eran iniciales de caballos de carreras que él mismo anotó. Son teorías razonables, sí, pero no hechos probados.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 1.5, "visualCue": "dna_hypotheses", "onScreenText": "HIPÓTESIS · NO PROBADAS"
+    },
+
+    {
+      "id": "seg_53", "chapter": "ch6",
+      "text": "Y todavía queda un giro final. Aunque los investigadores que hicieron el rastreo genético dan el caso por identificado, al momento de publicar este relato la confirmación oficial de las autoridades forenses sigue pendiente.",
+      "silenceBeforeSec": 0.8, "silenceAfterSec": 0.3, "visualCue": "sea_back", "onScreenText": "74 AÑOS"
+    },
+    {
+      "id": "seg_54", "chapter": "ch6",
+      "text": "Así que miremos las preguntas que siguen abiertas sobre la mesa.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.4, "visualCue": "sea_back", "onScreenText": "PREGUNTAS ABIERTAS"
+    },
+    {
+      "id": "seg_55", "chapter": "ch6",
+      "text": "¿Cómo murió exactamente aquella madrugada? ¿Qué lo trajo hasta Adelaida, lejos de su vida en Melbourne? Una posibilidad es que buscara a Dorothy, aunque nadie ha podido comprobarlo. Pero, sobre todo: ¿por qué tenía escrito el número de teléfono de Jessica Thomson... y qué vio realmente ella en ese busto de yeso para reaccionar así?",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.4, "visualCue": "sea_questions", "onScreenText": "¿CÓMO? · ¿POR QUÉ?"
+    },
+    {
+      "id": "seg_56", "chapter": "ch6",
+      "text": "Después de setenta y cuatro años, tal vez le pusimos nombre al hombre. Pero no a su secreto.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.6, "visualCue": "sea_lines", "onScreenText": "TAL VEZ LE PUSIMOS NOMBRE"
+    },
+    {
+      "id": "seg_57", "chapter": "ch6",
+      "text": "Ahora quiero leerlos a ustedes: ¿creen que esas letras eran solo apuestas de caballos, un poema íntimo que nadie más entendía o un mensaje dirigido a alguien? Dejen su teoría en los comentarios.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 0.5, "visualCue": "sea_question_card", "onScreenText": "¿APUESTAS, POEMA O MENSAJE?"
+    },
+    {
+      "id": "seg_58", "chapter": "ch6",
+      "text": "Porque este caso, a pesar de lo que decía aquel papel... todavía no se acabó.",
+      "silenceBeforeSec": 0, "silenceAfterSec": 2.5, "visualCue": "sea_final_magnifier", "onScreenText": "TODAVÍA NO SE ACABÓ"
+    }
+  ]
+}
