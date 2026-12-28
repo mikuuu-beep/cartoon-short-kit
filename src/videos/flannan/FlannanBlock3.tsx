@@ -17,46 +17,57 @@ const smoothstep = (t: number) => {
 // ---------------------------------------------------------------------------
 // Escena 7: la ola gigante (frames 0-179)
 // ---------------------------------------------------------------------------
-const makeWaveGeo = (w: number, h: number, curl: number) => {
-  const g = new THREE.PlaneGeometry(w, h, 20, 7);
+const makeWaveGeo = (
+  w: number,
+  h: number,
+  curl: number,
+  segX = 24,
+  segY = 10,
+  crestAmp = 0.3
+) => {
+  const g = new THREE.PlaneGeometry(w, h, segX, segY);
   const pos = g.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
-    pos.setZ(i, -0.032 * x * x + Math.sin(x * 1.15) * 0.28 + curl);
+    const y = pos.getY(i);
+    const v = y / h + 0.5;
+    // Curvatura general + ondulación orgánica en Z y cresta irregular en Y
+    const z =
+      -0.018 * x * x +
+      Math.sin(x * 0.9 + v * 2.2) * 0.24 +
+      curl +
+      Math.pow(v, 3) * 0.35;
+    const yCrest = y + v * v * (Math.sin(x * 1.55) * crestAmp + Math.cos(x * 0.72) * crestAmp * 0.6);
+    pos.setZ(i, z);
+    pos.setY(i, yCrest);
   }
   g.computeVertexNormals();
   return g;
 };
 
 const GiantWave: React.FC<{ local: number }> = ({ local }) => {
-  const wallGeo = useMemo(() => makeWaveGeo(30, 6.4, 0), []);
-  const crestGeo = useMemo(() => makeWaveGeo(30, 0.95, 0.9), []);
+  const W = 20;
+  const H = 8.6;
+  const wallGeo = useMemo(() => makeWaveGeo(W, H, 0, 24, 10, 0.32), []);
+  const crestGeo = useMemo(() => makeWaveGeo(W, 1.05, 0.95, 24, 2, 0.22), []);
   const u = smoothstep(local / 179);
-  const y = THREE.MathUtils.lerp(-6.9, 0.35, u);
-  const z = THREE.MathUtils.lerp(-12.8, -10.0, u);
-  const sway = Math.sin(local * 0.045) * 0.015;
-
-  const foam = useMemo(
-    () =>
-      Array.from({ length: 13 }, (_, i) => {
-        const x = -12 + i * 2;
-        return { x, y: 3.35 + Math.sin(i * 1.7) * 0.18, z: -0.032 * x * x + 0.85 };
-      }),
-    []
-  );
+  const y = THREE.MathUtils.lerp(-9.2, 0.35, u);
+  const z = THREE.MathUtils.lerp(-12.8, -9.7, u);
+  const sway = Math.sin(local * 0.045) * 0.012;
 
   return (
-    <group position={[0, y, z]} rotation={[0.04, sway, 0]}>
+    <group position={[0, y, z]} rotation={[0.03, sway, 0]}>
       <mesh geometry={wallGeo} receiveShadow>
         <meshStandardMaterial
           color="#0b2238"
-          roughness={0.4}
+          roughness={0.42}
           metalness={0.08}
           flatShading
           side={THREE.DoubleSide}
         />
       </mesh>
-      <mesh geometry={crestGeo} position={[0, 3.35, 0]}>
+      {/* Franja continua de cresta superior */}
+      <mesh geometry={crestGeo} position={[0, H / 2 + 0.15, 0]}>
         <meshStandardMaterial
           color="#4c7499"
           roughness={0.35}
@@ -64,12 +75,6 @@ const GiantWave: React.FC<{ local: number }> = ({ local }) => {
           side={THREE.DoubleSide}
         />
       </mesh>
-      {foam.map((f, i) => (
-        <mesh key={i} position={[f.x, f.y, f.z]} rotation={[0, 0, 0.4]}>
-          <coneGeometry args={[0.42, 1.0, 4]} />
-          <meshStandardMaterial color="#a9c6dd" roughness={0.35} flatShading />
-        </mesh>
-      ))}
     </group>
   );
 };
@@ -446,6 +451,33 @@ const lightningAt = (frame: number): number => {
   return Math.max(pulse(420, 435), pulse(480, 490));
 };
 
+/** Pared de piedra low-poly detrás del perchero, lista para recibir la sombra del relámpago */
+const StoneWall: React.FC = () => {
+  const rows = 4;
+  const cols = 6;
+  const tones = ["#222c38", "#1e2835", "#1c2633"];
+  const blocks: { x: number; y: number; tone: string }[] = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      blocks.push({
+        x: -3.0 + c * 1.2 + (r % 2 === 0 ? 0 : 0.12),
+        y: 0.55 + r * 0.95,
+        tone: tones[(r + c) % tones.length],
+      });
+    }
+  }
+  return (
+    <group position={[0, 0, -3.5]}>
+      {blocks.map((b, i) => (
+        <mesh key={i} position={[b.x, b.y, 0]} receiveShadow>
+          <boxGeometry args={[1.14, 0.9, 0.1]} />
+          <meshStandardMaterial color={b.tone} roughness={0.95} flatShading />
+        </mesh>
+      ))}
+    </group>
+  );
+};
+
 const Scene9Camera: React.FC<{ local: number }> = ({ local }) => {
   const { camera } = useThree();
   const u = smoothstep(local / 179);
@@ -464,14 +496,14 @@ const Scene9: React.FC<{ frame: number }> = ({ frame }) => {
 
   return (
     <>
-      <ambientLight intensity={0.36 + flash * 0.12} color="#8aa2c0" />
-      <hemisphereLight args={["#9dc2ff", "#162030", 0.5]} />
+      <ambientLight intensity={0.42 + flash * 0.15} color="#8aa2c0" />
+      <hemisphereLight args={["#9dc2ff", "#162030", 0.54]} />
       {/* Luz fría base */}
-      <directionalLight color="#9dc2ff" intensity={0.45} position={[-3, 4, 3]} />
+      <directionalLight color="#9dc2ff" intensity={0.58} position={[-3, 4, 3]} />
       {/* Relámpago: luz fría lateral que proyecta sombra larga en la pared */}
       <directionalLight
         color="#cfe4ff"
-        intensity={flash * 6.5}
+        intensity={flash * 8}
         position={[4.5, 3.0, 2.2]}
         castShadow
         shadow-mapSize-width={1024}
@@ -488,6 +520,7 @@ const Scene9: React.FC<{ frame: number }> = ({ frame }) => {
       <Scene9Camera local={local} />
 
       <RoomShell />
+      <StoneWall />
       <CoatRackLit />
     </>
   );
