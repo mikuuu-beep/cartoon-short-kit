@@ -29,6 +29,9 @@ export interface LowPolyActorProps {
   pantsColor?: string;
   shoeColor?: string;
   hairColor?: string;
+  coatLength?: 'normal' | 'long';
+  hat?: 'none' | 'fedora' | 'beanie';
+  hatColor?: string;
   mustache?: boolean;
   /** Escala vertical de los ojos (0.1 = parpadeo, 1 = normal) */
   blink?: number;
@@ -46,6 +49,9 @@ export const LowPolyActor: React.FC<LowPolyActorProps> = ({
   pantsColor = '#1f232b',
   shoeColor = '#f4f4f4',
   hairColor = '#2b1f18',
+  coatLength = 'normal',
+  hat = 'none',
+  hatColor = '#262320',
   mustache = false,
   blink = 1,
   mouthOpen = 0.5,
@@ -67,9 +73,10 @@ export const LowPolyActor: React.FC<LowPolyActorProps> = ({
       pants: mk(pantsColor, 0.9),
       shoe: mk(shoeColor, 0.7),
       hair: mk(hairColor, 0.92),
+      hat: mk(hatColor, 0.88),
       dark: mk('#141414', 0.6),
     };
-  }, [skinColor, shirtColor, pantsColor, shoeColor, hairColor]);
+  }, [skinColor, shirtColor, pantsColor, shoeColor, hairColor, hatColor]);
 
   // Geometrías reutilizables
   const geos = useMemo(() => {
@@ -111,6 +118,19 @@ export const LowPolyActor: React.FC<LowPolyActorProps> = ({
             receiveShadow
           />
 
+          {/* GABARDINA LARGA */}
+          {coatLength === 'long' && (
+            <mesh
+              material={mats.shirt}
+              position={[0, -0.14, 0]}
+              scale={[1.15, 1, 0.78]}
+              castShadow
+              receiveShadow
+            >
+              <cylinderGeometry args={[0.15, 0.21, 0.36, 6]} />
+            </mesh>
+          )}
+
           {/* CUELLO Y CABEZA */}
           <group position={[0, 0.46, 0]} rotation={pose.headRot ?? [0, 0, 0]}>
             {/* Cuello */}
@@ -130,6 +150,39 @@ export const LowPolyActor: React.FC<LowPolyActorProps> = ({
                 rotation={[-0.18, 0, 0]}
                 castShadow
               />
+
+              {/* Sombrero */}
+              {hat === 'fedora' && (
+                <group position={[0, 0.16, 0]}>
+                  <mesh material={mats.hat} castShadow receiveShadow>
+                    <cylinderGeometry args={[0.24, 0.24, 0.025, 8]} />
+                  </mesh>
+                  <mesh
+                    material={mats.hat}
+                    position={[0, 0.0775, 0]}
+                    castShadow
+                    receiveShadow
+                  >
+                    <cylinderGeometry args={[0.13, 0.145, 0.13, 7]} />
+                  </mesh>
+                </group>
+              )}
+
+              {hat === 'beanie' && (
+                <group position={[0, 0.045, 0]}>
+                  <mesh material={mats.hat} castShadow receiveShadow>
+                    <sphereGeometry args={[0.185, 8, 4, 0, Math.PI * 2, 0, Math.PI * 0.5]} />
+                  </mesh>
+                  <mesh
+                    material={mats.hat}
+                    position={[0, -0.005, 0]}
+                    castShadow
+                    receiveShadow
+                  >
+                    <cylinderGeometry args={[0.19, 0.195, 0.06, 8]} />
+                  </mesh>
+                </group>
+              )}
 
               {/* Ojos */}
               <mesh
@@ -271,3 +324,21 @@ export const LowPolyActor: React.FC<LowPolyActorProps> = ({
     </group>
   );
 };
+
+export function getWalkPose(frame: number, fps = 30, speed = 1.6): LowPolyPose {
+  const t = (frame / fps) * Math.PI * 2 * speed;
+  const swing = Math.sin(t) * 0.45;
+  const liftL = Math.max(0, Math.sin(t)) * 0.35;
+  const liftR = Math.max(0, Math.sin(t + Math.PI)) * 0.35;
+  return {
+    hipsRot: [0, Math.sin(t) * 0.06, Math.cos(t) * 0.02],
+    leftLegRot: [swing, 0, 0],
+    leftShinRot: [liftL, 0, 0],
+    rightLegRot: [-swing, 0, 0],
+    rightShinRot: [liftR, 0, 0],
+    leftArmRot: [-swing * 0.8, 0, 0.12],
+    leftForearmRot: [-0.25 - Math.max(0, -swing) * 0.3, 0, 0],
+    rightArmRot: [swing * 0.8, 0, -0.12],
+    rightForearmRot: [-0.25 - Math.max(0, swing) * 0.3, 0, 0],
+  };
+}
