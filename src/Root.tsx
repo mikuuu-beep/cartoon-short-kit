@@ -2,6 +2,7 @@
 import { Composition } from "remotion";
 import { BridgeShort, BRIDGE_FRAMES } from "./videos/bridge/Bridge";
 import { Petrov, PETROV_FRAMES } from "./videos/petrov/Petrov";
+import { OurangMedan, OURANG_FRAMES } from "./videos/ourangmedan/OurangMedan";
 import { FlannanTest, FLANNAN_TEST_FRAMES } from "./videos/flannan/FlannanTest";
 import { FlannanBlock1, FLANNAN_BLOCK1_FRAMES } from "./videos/flannan/FlannanBlock1";
 import { FlannanBlock2, FLANNAN_BLOCK2_FRAMES } from "./videos/flannan/FlannanBlock2";
@@ -32,6 +33,14 @@ export const Root: React.FC = () => (
       id="Petrov"
       component={Petrov}
       durationInFrames={PETROV_FRAMES}
+      fps={FPS}
+      width={WIDTH}
+      height={HEIGHT}
+    />
+    <Composition
+      id="OurangMedan"
+      component={OurangMedan}
+      durationInFrames={OURANG_FRAMES}
       fps={FPS}
       width={WIDTH}
       height={HEIGHT}
