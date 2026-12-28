@@ -706,12 +706,6 @@ const Scene6: React.FC<{ frame: number }> = ({ frame }) => {
   const sealRotZ = THREE.MathUtils.lerp(1.6, 0.12, sealT);
   const sealRotY = THREE.MathUtils.lerp(-1.4, 0.1, sealT);
 
-  // Texto overlay cayendo suavemente
-  const textT = easeOutCubic(clamp01((local - 12) / 44));
-  const textY = THREE.MathUtils.lerp(-520, 0, textT);
-  const textOpacity = Math.min(1, clamp01((local - 12) / 24));
-  const textRot = THREE.MathUtils.lerp(-16, -7, textT);
-
   return (
     <>
       <ambientLight intensity={0.62} color="#a9c2e0" />
@@ -743,33 +737,6 @@ const Scene6: React.FC<{ frame: number }> = ({ frame }) => {
           <meshStandardMaterial color="#d9483c" roughness={0.5} flatShading />
         </mesh>
       </group>
-
-      {/* Overlay de texto limpio */}
-      <AbsoluteFill
-        style={{
-          justifyContent: "center",
-          alignItems: "center",
-          pointerEvents: "none",
-        }}
-      >
-        <div
-          style={{
-            transform: `translateY(${textY}px) rotate(${textRot}deg)`,
-            opacity: textOpacity,
-            border: "6px solid #c8372d",
-            background: "rgba(6, 20, 38, 0.55)",
-            padding: "16px 34px 14px",
-            color: "#d6453a",
-            fontFamily: "'Helvetica Neue', Arial, sans-serif",
-            fontSize: 60,
-            fontWeight: 800,
-            letterSpacing: 8,
-            textShadow: "0 2px 10px rgba(0,0,0,0.55)",
-          }}
-        >
-          SIN TORMENTA
-        </div>
-      </AbsoluteFill>
     </>
   );
 };
@@ -796,6 +763,42 @@ export const FlannanBlock2: React.FC = () => {
         {scene === 5 && <Scene5 frame={frame} />}
         {scene === 6 && <Scene6 frame={frame} />}
       </ThreeCanvas>
+
+      {frame >= 360 &&
+        (() => {
+          const local = frame - 360;
+          const textT = easeOutCubic(clamp01((local - 12) / 44));
+          const textY = THREE.MathUtils.lerp(-520, 0, textT);
+          const textOpacity = Math.min(1, clamp01((local - 12) / 24));
+          const textRot = THREE.MathUtils.lerp(-16, -7, textT);
+          return (
+            <AbsoluteFill
+              style={{
+                justifyContent: "center",
+                alignItems: "center",
+                pointerEvents: "none",
+              }}
+            >
+              <div
+                style={{
+                  transform: `translateY(${textY}px) rotate(${textRot}deg)`,
+                  opacity: textOpacity,
+                  border: "6px solid #c8372d",
+                  background: "rgba(6, 20, 38, 0.55)",
+                  padding: "16px 34px 14px",
+                  color: "#d6453a",
+                  fontFamily: "'Helvetica Neue', Arial, sans-serif",
+                  fontSize: 60,
+                  fontWeight: 800,
+                  letterSpacing: 8,
+                  textShadow: "0 2px 10px rgba(0,0,0,0.55)",
+                }}
+              >
+                SIN TORMENTA
+              </div>
+            </AbsoluteFill>
+          );
+        })()}
     </AbsoluteFill>
   );
 };
