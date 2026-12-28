@@ -85,8 +85,8 @@ const CoatRack: React.FC = () => (
         <boxGeometry args={[0.26, 0.045, 0.045]} />
         <meshStandardMaterial color="#5a4129" roughness={0.85} flatShading />
       </mesh>
-      {/* Abrigo impermeable low-poly colgado */}
-      <group position={[0.2, 1.72, 0]}>
+      {/* Abrigo impermeable low-poly colgado directamente del gancho */}
+      <group position={[0.22, -0.02, 0]}>
         <mesh position={[0, -0.38, 0]} scale={[1, 1, 0.72]} castShadow receiveShadow>
           <cylinderGeometry args={[0.16, 0.26, 0.74, 6]} />
           <meshStandardMaterial color="#e5b822" roughness={0.55} flatShading />
@@ -113,12 +113,13 @@ const CoatRack: React.FC = () => (
 const Scene4Camera: React.FC<{ local: number }> = ({ local }) => {
   const { camera } = useThree();
   const u = smoothstep(local / 179);
+  // Encuadre abierto y desplazado a la izquierda: investigador completo + perchero
   camera.position.set(
-    THREE.MathUtils.lerp(0.2, 0.5, u),
-    THREE.MathUtils.lerp(1.82, 1.7, u),
-    THREE.MathUtils.lerp(3.9, 3.45, u)
+    THREE.MathUtils.lerp(-0.5, -0.15, u),
+    THREE.MathUtils.lerp(1.86, 1.76, u),
+    THREE.MathUtils.lerp(6.2, 5.7, u)
   );
-  camera.lookAt(0.35, 1.32, -1.75);
+  camera.lookAt(0.05, 1.34, -1.55);
   return null;
 };
 
@@ -153,19 +154,13 @@ const Scene4: React.FC<{ frame: number }> = ({ frame }) => {
   const hz = rz - lx * Math.sin(yaw) + lz * Math.cos(yaw);
   const breathe = Math.sin(local * 0.06) * 0.006;
 
-  const beamGeo = useMemo(() => {
-    const g = new THREE.ConeGeometry(0.75, 3.2, 10, 1, true);
-    g.translate(0, -1.6, 0);
-    return g;
-  }, []);
-
   return (
     <>
-      <ambientLight intensity={0.26} color="#7f96b5" />
-      <hemisphereLight args={["#9dc2ff", "#10161f", 0.38]} />
+      <ambientLight intensity={0.38} color="#8aa2c0" />
+      <hemisphereLight args={["#9dc2ff", "#162030", 0.52]} />
       <directionalLight
         color="#9dc2ff"
-        intensity={0.55}
+        intensity={0.8}
         position={[-4, 5, 2]}
         castShadow
         shadow-mapSize-width={1024}
@@ -213,7 +208,7 @@ const Scene4: React.FC<{ frame: number }> = ({ frame }) => {
         />
       </group>
 
-      {/* Linterna cálida del investigador (solo luz puntual + haz muy sutil) */}
+      {/* Linterna cálida del investigador (solo luz puntual, sin cono visible) */}
       <group position={[hx, 1.25, hz]} rotation={[0, yaw, 0]}>
         <mesh position={[0, 0, 0.08]} castShadow>
           <boxGeometry args={[0.1, 0.1, 0.2]} />
@@ -224,17 +219,7 @@ const Scene4: React.FC<{ frame: number }> = ({ frame }) => {
             roughness={0.5}
           />
         </mesh>
-        <pointLight position={[0, 0, 0.45]} color="#ffcf7a" intensity={5.5} distance={10} decay={2} />
-        <mesh geometry={beamGeo} position={[0, 0, 0.18]} rotation={[-Math.PI / 2, 0, 0]}>
-          <meshBasicMaterial
-            color="#ffe2ad"
-            transparent
-            opacity={0.03}
-            depthWrite={false}
-            side={THREE.DoubleSide}
-            blending={THREE.AdditiveBlending}
-          />
-        </mesh>
+        <pointLight position={[0, 0, 0.45]} color="#ffcf7a" intensity={5.8} distance={10} decay={2} />
       </group>
     </>
   );
@@ -356,13 +341,17 @@ const makeLogbookTexture = (): THREE.CanvasTexture => {
 const Scene5Camera: React.FC<{ local: number }> = ({ local }) => {
   const { camera } = useThree();
   const u = smoothstep(local / 179);
-  // Paneo suave sobre el diario
+  // Inicio ligeramente más atrás y arriba para incluir sombrero/cabeza; luego paneo al diario
   camera.position.set(
-    THREE.MathUtils.lerp(-0.38, 0.38, u),
-    THREE.MathUtils.lerp(1.92, 1.82, u),
-    THREE.MathUtils.lerp(1.5, 1.36, u)
+    THREE.MathUtils.lerp(-0.35, 0.38, u),
+    THREE.MathUtils.lerp(2.08, 1.88, u),
+    THREE.MathUtils.lerp(1.98, 1.44, u)
   );
-  camera.lookAt(THREE.MathUtils.lerp(-0.22, 0.22, u), 0.9, -0.38);
+  camera.lookAt(
+    THREE.MathUtils.lerp(-0.18, 0.22, u),
+    THREE.MathUtils.lerp(1.3, 0.96, u),
+    THREE.MathUtils.lerp(-0.72, -0.38, u)
+  );
   return null;
 };
 
