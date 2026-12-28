@@ -875,15 +875,17 @@ export class OurangWorld {
     // ---- radio (escena 1 principalmente) ----
     const lampOn = sceneId === 1 ? morsePulse(lf) : 0;
     if (sceneId === 1) {
-      const blink = 0.15 + 0.85 * lampOn;
-      this.radioLampMat.emissiveIntensity = 0.5 + 3.2 * lampOn;
-      this.radioHaloMat.opacity = 0.15 + 0.75 * lampOn;
-      this.radioLight.intensity = 1.2 + 7.5 * lampOn;
-      this.radioFill.intensity = 1.5;
+      // Gancho 0-90: piloto rojo más agresivo y chispas más vivas durante el plano cercano.
+      const hook = 1 - smooth(lf, 72, 100);
+      const blink = 0.2 + 0.8 * lampOn;
+      this.radioLampMat.emissiveIntensity = 0.7 + (3.6 + 1.9 * hook) * lampOn;
+      this.radioHaloMat.opacity = 0.22 + (0.8 + 0.3 * hook) * lampOn;
+      this.radioLight.intensity = 1.6 + (9.5 + 6.5 * hook) * lampOn;
+      this.radioFill.intensity = 1.6 + 0.5 * hook;
       this.radioSparks.group.visible = true;
       this.radioSparks.update(lf);
-      // el halo pulsa con el Morse
-      this.radioLampMat.color.setRGB(1, 0.25 + 0.1 * blink, 0.2);
+      // el halo pulsa con el Morse (rojo más saturado en el gancho)
+      this.radioLampMat.color.setRGB(1, 0.2 + 0.1 * blink, 0.16);
     } else if (sceneId === 2) {
       this.radioFill.intensity = 0.8;
       this.radioLight.intensity = 0.4 + 1.2 * morsePulse(lf + 60);
@@ -939,11 +941,14 @@ export class OurangWorld {
 
     // ---- escena 5: humo, carrera, salto, explosión y hundimiento ----
     if (sceneId === 5) {
-      // Humo denso desde la bodega central
-      const smokeIn = smooth(lf, 0, 45);
+      // Humo denso desde la bodega central: erupción casi inmediata al entrar (0-16 frames),
+      // más acelerado y con un pico extra justo antes de la detonación.
+      const smokeIn = smooth(lf, 0, 16);
+      const preBoom = smooth(lf, S5_EXPLOSION - 26, S5_EXPLOSION);
       const afterExp = lf >= S5_EXPLOSION ? 1 : 0;
-      const smokeIntensity = smokeIn * (0.9 + 0.12 * Math.sin(timeSec * 2.2) + afterExp * 0.35);
-      this.smoke.update(timeSec + 0.7, smokeIntensity, 1.0);
+      const smokeIntensity = smokeIn * (1.0 + 0.12 * Math.sin(timeSec * 2.2) + preBoom * 0.22 + afterExp * 0.38);
+      const smokeTime = timeSec + 0.7 + (lf / FPS) * 0.18;
+      this.smoke.update(smokeTime, smokeIntensity, 1.25);
 
       // La tapa de la bodega sale despedida con la explosión
       this.centralCover.visible = lf < S5_EXPLOSION;
@@ -1004,11 +1009,14 @@ function stopsForScene(sceneId: number): CameraStop[] {
   let stops: CameraStop[];
   switch (sceneId) {
     case 1:
+      // Gancho: plano muy cercano y tenso de la radio ya en el frame 0, retroceso inmediato
+      // (sin hold estático) y llegada dinámica a la silueta del barco en la niebla.
       stops = [
-        { t: 0, p: [5.45, 3.62, 5.35], look: [5.6, 3.38, 2.82], fov: 40 },
-        { t: 0.6, p: [5.45, 3.62, 5.35], look: [5.6, 3.38, 2.82], fov: 40 },
-        { t: 6.4, p: [9.8, 6.0, 20.0], look: [-2.6, 4.5, 0], fov: 42, move: 5.8, ease: "soft" },
-        { t: 10, p: [8.6, 5.4, 18.0], look: [-2.8, 4.7, 0], fov: 42, move: 3.6, ease: "soft" },
+        { t: 0, p: [5.68, 3.56, 4.3], look: [5.92, 3.45, 3.05], fov: 34 },
+        { t: 1.2, p: [6.25, 3.95, 6.2], look: [5.75, 3.45, 2.95], fov: 37, move: 1.2, ease: "soft" },
+        { t: 3.4, p: [8.1, 5.0, 12.4], look: [1.6, 3.9, 1.2], fov: 40, move: 2.2, ease: "soft" },
+        { t: 6.5, p: [10.0, 6.0, 20.2], look: [-2.6, 4.5, 0], fov: 42, move: 3.1, ease: "soft" },
+        { t: 10, p: [8.4, 5.3, 17.6], look: [-2.8, 4.7, 0], fov: 42, move: 3.5, ease: "soft" },
       ];
       break;
     case 2:
@@ -1053,12 +1061,24 @@ export function updateOurangCamera(frame: number, cam: THREE.PerspectiveCamera) 
   const timeSec = lf / FPS;
   const target = new THREE.Vector3();
   evalCameraPath(stopsForScene(span.id), timeSec, cam, target);
-  if (span.id === 3) {
-    // screen shake sutil en el corte seco
-    applyShake(cam, timeSec, 0, 0.045);
+  if (span.id === 1) {
+    // Screen shake sutil sincronizado con el ritmo Morse durante el gancho (frames 0-90):
+    // cada punto/raya encendido da un pequeño golpe; las pausas solo dejan un temblor base.
+    const hookShake = 1 - smooth(lf, 80, 98);
+    if (hookShake > 0.002) {
+      const on = morsePulse(lf);
+      // Amplitud continua: temblor base + golpe cuando el punto/raya está encendido.
+      const amp = (0.013 + 0.023 * on) * hookShake;
+      applyShake(cam, timeSec, timeSec, amp);
+    }
+  } else if (span.id === 3) {
+    // Giro 1: golpe de cámara al entrar al puente de mando y segundo beat con los cuerpos
+    applyShake(cam, timeSec, 0, 0.08);
+    applyShake(cam, timeSec, 6 / FPS, 0.038);
   } else if (span.id === 5) {
-    // sacudida de la explosión
-    applyShake(cam, timeSec, S5_EXPLOSION / FPS, 0.16);
+    // Giro 2: sacudida fuerte en la detonación + réplica secundaria
+    applyShake(cam, timeSec, S5_EXPLOSION / FPS, 0.2);
+    applyShake(cam, timeSec, (S5_EXPLOSION + 7) / FPS, 0.085);
   }
 }
 

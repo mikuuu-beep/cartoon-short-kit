@@ -172,7 +172,8 @@ export class RadioSparks {
 
   constructor(origin: [number, number, number], glowTex: THREE.Texture) {
     this.group.userData.noInk = true;
-    const frames = [22, 58, 96, 131, 167, 208, 244, 281];
+    // Más chispas en los primeros 90 frames (gancho de la radio) y luego cadencia constante.
+    const frames = [5, 14, 24, 35, 46, 58, 70, 80, 96, 112, 131, 148, 167, 190, 208, 226, 244, 262, 281];
     frames.forEach((fr, i) => {
       const mat = new THREE.SpriteMaterial({
         map: glowTex,

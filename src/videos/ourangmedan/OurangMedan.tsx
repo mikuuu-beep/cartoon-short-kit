@@ -13,6 +13,7 @@ import { ThreeCanvas } from "@remotion/three";
 import { useThree } from "@react-three/fiber";
 import { OurangWorld, sceneFadeOpacity, updateOurangCamera } from "./world";
 import { OurangActors } from "./actors";
+import { CaptionsOverlay, ScreenFlashOverlay } from "./captions";
 import { FPS, TOTAL_FRAMES } from "./story";
 
 export const OURANG_FRAMES = TOTAL_FRAMES;
@@ -49,6 +50,9 @@ export const OurangMedan: React.FC = () => {
       >
         <Inner />
       </ThreeCanvas>
+      {/* Overlays HTML: siempre hermanos de <ThreeCanvas/>, nunca dentro del canvas 3D */}
+      <ScreenFlashOverlay frame={frame} />
+      <CaptionsOverlay frame={frame} />
       {fade > 0.001 && (
         <AbsoluteFill
           style={{
