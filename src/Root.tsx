@@ -4,6 +4,7 @@ import { BridgeShort, BRIDGE_FRAMES } from "./videos/bridge/Bridge";
 import { Petrov, PETROV_FRAMES } from "./videos/petrov/Petrov";
 import { FlannanTest, FLANNAN_TEST_FRAMES } from "./videos/flannan/FlannanTest";
 import { FlannanBlock1, FLANNAN_BLOCK1_FRAMES } from "./videos/flannan/FlannanBlock1";
+import { FlannanBlock2, FLANNAN_BLOCK2_FRAMES } from "./videos/flannan/FlannanBlock2";
 import { Ch1Hook } from "./somerton/Ch1Hook";
 import { Ch2NoLabels } from "./somerton/Ch2NoLabels";
 import { Ch3BookCode } from "./somerton/Ch3BookCode";
@@ -46,6 +47,14 @@ export const Root: React.FC = () => (
       id="FlannanBlock1"
       component={FlannanBlock1}
       durationInFrames={FLANNAN_BLOCK1_FRAMES}
+      fps={FPS}
+      width={WIDTH}
+      height={HEIGHT}
+    />
+    <Composition
+      id="FlannanBlock2"
+      component={FlannanBlock2}
+      durationInFrames={FLANNAN_BLOCK2_FRAMES}
       fps={FPS}
       width={WIDTH}
       height={HEIGHT}
