@@ -17,6 +17,7 @@ import {
   CH1_YOGURT_PAUSE_TO,
   CH3_SHAKE_TIMES_SEC,
   CH4_ROAD_FROM,
+  CH6_BREACH_FRAME,
   CH6_BREACH_SEC,
   FPS,
   HEIGHT,
@@ -24,6 +25,7 @@ import {
   WIDTH,
   phaseAt,
   ramp,
+  smooth,
 } from "./story";
 
 export const MOST_WANTED_FRAMES = TOTAL_FRAMES;
@@ -51,9 +53,7 @@ const SceneContent: React.FC = () => {
   const cam = camera as THREE.PerspectiveCamera;
   const world = useMemo(() => new MostWantedWorld(), []);
 
-  world.update(animFrame, cam, scene);
-
-  // Cámara 16:9 siguiendo los CameraStops de story.ts
+  // Cámara 16:9 siguiendo los CameraStops de story.ts (antes de world.update para ToonStar/orientación)
   evalCameraPath(CAMERA_STOPS, timeSec, cam, _camTarget);
 
   // Screen shake leve en Capítulo 3 (niebla)
@@ -66,6 +66,8 @@ const SceneContent: React.FC = () => {
   if (phase.id === "ch6") {
     applyShake(cam, frame / FPS, CH6_BREACH_SEC, 0.085);
   }
+
+  world.update(animFrame, cam, scene);
 
   // ------------------------------------------------------------------
   // Posición y postura del protagonista (LowPolyActor) por capítulo
@@ -98,16 +100,16 @@ const SceneContent: React.FC = () => {
       };
     }
   } else if (phase.id === "ch2") {
-    // Cambia su postura/paso al pasar junto a los dos policías
+    // Cambia su postura/paso suavemente al pasar junto a los dos policías
     const u = ramp(animFrame, phase.from, phase.to);
-    const crouching = u > 0.52;
+    const crouchBlend = smooth(u, 0.48, 0.56);
     actorPos = [-1.8 + u * 3.8, 0, 0.4];
     actorRot = [0, Math.PI * 0.48, 0];
-    const baseWalk = getWalkPose(animFrame, FPS, crouching ? 1.1 : 1.55);
+    const baseWalk = getWalkPose(animFrame, FPS, 1.35);
     actorPose = {
       ...baseWalk,
-      torsoRot: [crouching ? 0.2 : 0.02, 0, 0],
-      headRot: [crouching ? 0.18 : 0, 0, 0],
+      torsoRot: [0.02 + crouchBlend * 0.18, 0, 0],
+      headRot: [crouchBlend * 0.18, 0, 0],
     };
   } else if (phase.id === "ch3") {
     const u = ramp(animFrame, phase.from, phase.to);
@@ -123,14 +125,14 @@ const SceneContent: React.FC = () => {
     }
   } else if (phase.id === "ch5") {
     actorPos = [-0.55, 0, 0.1];
-    actorRot = [0, 0.32, 0];
+    actorRot = [0, Math.PI - 0.35, 0];
     actorPose = { headRot: [0.02, 0.18, 0] };
   } else if (phase.id === "ch6") {
     actorPos = [0, 0, 0.1];
     actorRot = [0, 0.12, 0];
     actorPose = {
       torsoRot: [0.14, 0, 0],
-      headRot: [0.16, frame >= CH6_BREACH_SEC * FPS ? -0.35 : 0, 0],
+      headRot: [0.16, frame >= CH6_BREACH_FRAME ? -0.35 : 0, 0],
     };
   } else if (phase.id === "outro") {
     actorPos = [0, 0, 0];

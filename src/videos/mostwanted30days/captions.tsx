@@ -28,6 +28,7 @@ import {
   INTRO_MSG_TO,
   INTRO_REPLY_FROM,
   INTRO_REPLY_TEXT,
+  OUTRO_FROM,
   captionAt,
   hudStateAt,
   phaseAt,
@@ -232,8 +233,9 @@ const ContextOverlays: React.FC<{ frame: number }> = ({ frame }) => {
     return (
       <AbsoluteFill
         style={{
-          justifyContent: "center",
+          justifyContent: "flex-start",
           alignItems: "center",
+          paddingTop: 185,
           pointerEvents: "none",
         }}
       >
@@ -428,7 +430,7 @@ const SubtitleBar: React.FC<{ frame: number }> = ({ frame }) => {
 // Destello de luces policiales (roja/azul) tras el salto a 100 % en Día 30
 // ---------------------------------------------------------------------------
 const PoliceFlashOverlay: React.FC<{ frame: number }> = ({ frame }) => {
-  if (frame < CH6_BREACH_FRAME || frame >= 14850) return null;
+  if (frame < CH6_BREACH_FRAME || frame >= OUTRO_FROM) return null;
   const isRed = Math.floor((frame - CH6_BREACH_FRAME) / 5) % 2 === 0;
   const alpha = frame < CH6_BREACH_FRAME + 20 ? 0.34 : 0.16;
 

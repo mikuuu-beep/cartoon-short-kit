@@ -170,7 +170,7 @@ export const CH3_ARVEN_TO = 7620;
 export const CH3_ARVEN_TEXT = "FUNDACIÓN ARVEN";
 
 // Capítulo 4: mapa 3D apagándose por zonas + camino rural
-export const CH4_ROAD_FROM = 8950;
+export const CH4_ROAD_FROM = 8940;
 
 // Capítulo 5: refugio cálido de Rosa, periódico $100M y calendario "Faltan 4 días"
 export const CH5_PAPER_FROM = 10680;
@@ -185,6 +185,7 @@ export const CH6_SILENCE_FROM = 14460; // 2 segundos exactos de silencio antes d
 export const CH6_SILENCE_TO = 14520; // 14460 + 60 = 14520
 export const CH6_BREACH_FRAME = 14520; // salto a 100% rojo + luces policía + screen shake
 export const CH6_BREACH_SEC = CH6_BREACH_FRAME / FPS;
+export const OUTRO_FROM = 14850;
 
 // ---------------------------------------------------------------------------
 // Estado en vivo del marcador fijo (DÍA X · $XX · XX %)
@@ -284,7 +285,7 @@ export const CAPTIONS: CaptionCue[] = [
 
   // Capítulo 6 · Día 30 (12600–14850)
   { from: 12630, to: 13520, text: "SOLO LA PANTALLA ILUMINA TU CARA", tone: "white", phase: "ch6" },
-  { from: 13520, to: 14030, text: "MARCAS EL DÍA EN CÍRCULO. QUEDA UN ÚLTIMO NÚMERO.", tone: "white", phase: "ch6" },
+  { from: 13520, to: 14030, text: "MIRAS EL DÍA EN CÍRCULO. QUEDA UN ÚLTIMO NÚMERO.", tone: "white", phase: "ch6" },
   { from: 14040, to: 14455, text: "¿Y SI NO LLAMAS? LA PROBABILIDAD BAJA A 8 %...", tone: "yellow", phase: "ch6" },
   // 14460–14520: 2 segundos de silencio absoluto (sin subtítulo)
   { from: 14520, to: 14845, text: "DEMASIADO TARDE. TE ENCONTRARON.", tone: "red", phase: "ch6" },
@@ -310,7 +311,7 @@ export const CAMERA_STOPS: CameraStop[] = [
   { t: 50, p: [1.8, 1.5, 4.2], look: [0.2, 1.2, 0], fov: 52, move: 0, creep: 0.03 },
   { t: 68, p: [3.4, 2.3, 6.0], look: [0.6, 1.8, -1.6], fov: 54, move: 12 },
   // Camión de reparto abriendo puertas (2340–2415 => 78–80.5s)
-  { t: 78, p: [0.3, 1.55, 3.8], look: [0, 1.35, -1.8], fov: 48, move: 8 },
+  { t: 78, p: [0.3, 1.55, 3.8], look: [0, 1.35, -1.8], fov: 48, move: 0 },
   { t: 88, p: [-0.2, 1.45, 2.6], look: [0, 1.3, -2.0], fov: 46, move: 4 },
   // Frente a pantallas de TV (3120 => 104s)
   { t: 104, p: [0.8, 1.6, 4.0], look: [0, 1.45, -3.5], fov: 50, move: 0, creep: 0.04 },

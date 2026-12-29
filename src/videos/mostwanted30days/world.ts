@@ -198,10 +198,10 @@ export class MostWantedWorld {
       ctx.fillStyle = "#ff3b2c";
       ctx.font = "900 58px Arial";
       ctx.textAlign = "center";
-      ctx.fillText("ALERTA GLOBAL", w / 2, h / 2 - 12);
+      ctx.fillText("ALERTA GLOBAL", w / 2, h / 2 - 12, w - 56);
       ctx.fillStyle = "#ffd6d2";
       ctx.font = "700 30px Arial";
-      ctx.fillText("SE BUSCA · RECOMPENSA ACTIVA", w / 2, h / 2 + 44);
+      ctx.fillText("SE BUSCA · RECOMPENSA ACTIVA", w / 2, h / 2 + 44, w - 56);
     });
 
     const buildingCoords: [number, number, number, number][] = [
@@ -292,10 +292,10 @@ export class MostWantedWorld {
 
     // Interior oscuro visible al abrir puertas
     const interior = new THREE.Mesh(
-      new THREE.BoxGeometry(2.05, 1.75, 0.4),
+      new THREE.BoxGeometry(2.05, 1.75, 0.04),
       mkStd("#1e2938", 0.9)
     );
-    interior.position.set(0, 1.55, -0.02);
+    interior.position.set(0, 1.55, 0.02);
     truckGroup.add(interior);
 
     // Cajas de yogur apiladas (blanco + azul claro)
@@ -307,13 +307,13 @@ export class MostWantedWorld {
       ctx.fillStyle = "#164d85";
       ctx.font = "900 38px Arial";
       ctx.textAlign = "center";
-      ctx.fillText("YOGUR", w / 2, 86);
+      ctx.fillText("YOGUR", w / 2, 86, w - 28);
     });
     const crateMat = new THREE.MeshStandardMaterial({ map: yogurtTex, roughness: 0.65 });
     for (let row = 0; row < 3; row++) {
       for (let col = -1; col <= 1; col++) {
-        const crate = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.42, 0.34), crateMat);
-        crate.position.set(col * 0.62, 0.96 + row * 0.45, 0.02);
+        const crate = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.42, 0.16), crateMat);
+        crate.position.set(col * 0.62, 0.96 + row * 0.45, 0.12);
         truckGroup.add(crate);
       }
     }
@@ -322,13 +322,13 @@ export class MostWantedWorld {
     const doorGeo = new THREE.BoxGeometry(1.08, 1.88, 0.08);
     const doorMat = mkStd("#cfd7e2", 0.72);
     const doorL = new THREE.Group();
-    doorL.position.set(-1.1, 1.55, 0.05);
+    doorL.position.set(-1.1, 1.55, 0.25);
     const doorLMesh = new THREE.Mesh(doorGeo, doorMat);
     doorLMesh.position.set(0.54, 0, 0);
     doorL.add(doorLMesh);
 
     const doorR = new THREE.Group();
-    doorR.position.set(1.1, 1.55, 0.05);
+    doorR.position.set(1.1, 1.55, 0.25);
     const doorRMesh = new THREE.Mesh(doorGeo, doorMat);
     doorRMesh.position.set(-0.54, 0, 0);
     doorR.add(doorRMesh);
@@ -359,10 +359,10 @@ export class MostWantedWorld {
       ctx.fillStyle = "#f2f5fa";
       ctx.font = "900 32px Arial";
       ctx.textAlign = "center";
-      ctx.fillText("ÚLTIMA HORA", w / 2, h - 130);
+      ctx.fillText("ÚLTIMA HORA", w / 2, h - 130, w - 48);
       ctx.font = "700 26px Arial";
-      ctx.fillText("El sospechoso no está.", w / 2, h - 58);
-      ctx.fillText("Pero encontramos sus fotos", w / 2, h - 22);
+      ctx.fillText("El sospechoso no está.", w / 2, h - 58, w - 48);
+      ctx.fillText("Pero encontramos sus fotos", w / 2, h - 22, w - 48);
       // Silueta facial pixelada
       ctx.fillStyle = "#2b3b52";
       ctx.beginPath();
@@ -416,8 +416,8 @@ export class MostWantedWorld {
       ctx.fillStyle = "#ff453a";
       ctx.font = "900 40px Arial";
       ctx.textAlign = "center";
-      ctx.fillText("CUENTA", w / 2, h / 2 - 14);
-      ctx.fillText("BLOQUEADA", w / 2, h / 2 + 38);
+      ctx.fillText("CUENTA", w / 2, h / 2 - 14, w - 48);
+      ctx.fillText("BLOQUEADA", w / 2, h / 2 + 38, w - 48);
     });
     const atmScreen = new THREE.Mesh(
       new THREE.PlaneGeometry(0.86, 0.58),
@@ -450,7 +450,7 @@ export class MostWantedWorld {
       depthWrite: false,
     });
     const cone = new THREE.Mesh(coneGeo, coneMat);
-    cone.rotation.x = Math.PI * 0.28;
+    cone.rotation.x = -Math.PI * 0.28;
     pivot.add(cone);
 
     g.add(pivot);
@@ -559,7 +559,7 @@ export class MostWantedWorld {
     );
     clipping.rotation.x = -Math.PI / 2;
     clipping.rotation.z = 0.24;
-    clipping.position.set(0.45, 0.02, 0.05);
+    clipping.position.set(0.45, 0.025, 0.05);
     roadGroup.add(clipping);
 
     roadGroup.visible = false;
@@ -612,13 +612,13 @@ export class MostWantedWorld {
       ctx.fillStyle = "#f4ebd7";
       ctx.font = "900 26px Arial";
       ctx.textAlign = "center";
-      ctx.fillText("RECOMPENSA", w / 2, 46);
+      ctx.fillText("RECOMPENSA", w / 2, 46, w - 48);
       ctx.fillStyle = "#b81d1d";
       ctx.font = "900 72px Arial";
-      ctx.fillText("$100M", w / 2, 148);
+      ctx.fillText("$100M", w / 2, 148, w - 40);
       ctx.fillStyle = "#3c3229";
       ctx.font = "700 22px Arial";
-      ctx.fillText("ÚLTIMA EDICIÓN", w / 2, 206);
+      ctx.fillText("ÚLTIMA EDICIÓN", w / 2, 206, w - 48);
     });
     const paper = new THREE.Mesh(
       new THREE.PlaneGeometry(0.68, 0.48),
@@ -637,13 +637,13 @@ export class MostWantedWorld {
       ctx.fillStyle = "#ffffff";
       ctx.font = "900 34px Arial";
       ctx.textAlign = "center";
-      ctx.fillText("DÍA 21", w / 2, 52);
+      ctx.fillText("DÍA 21", w / 2, 52, w - 40);
       ctx.fillStyle = "#2b211a";
       ctx.font = "900 54px Arial";
-      ctx.fillText("Faltan", w / 2, 188);
+      ctx.fillText("Faltan", w / 2, 188, w - 40);
       ctx.fillStyle = "#c0392b";
       ctx.font = "900 84px Arial";
-      ctx.fillText("4 días", w / 2, 286);
+      ctx.fillText("4 días", w / 2, 286, w - 40);
     });
     const cal = new THREE.Mesh(
       new THREE.PlaneGeometry(0.85, 0.85),
@@ -689,7 +689,7 @@ export class MostWantedWorld {
       new THREE.BoxGeometry(0.55, 0.36, 0.03),
       mkEmissive("#c7dfff", "#4b8cff", 2.4, 0.2)
     );
-    laptop.position.set(0, 0.96, 0.85);
+    laptop.position.set(0, 0.94, 0.85);
     g.add(laptop);
 
     const screenGlow = new THREE.PointLight("#7cb5ff", 2.6, 5.5, 1.5);
@@ -705,10 +705,10 @@ export class MostWantedWorld {
       ctx.fillStyle = "#ffffff";
       ctx.font = "900 30px Arial";
       ctx.textAlign = "center";
-      ctx.fillText("CALENDARIO", w / 2, 44);
+      ctx.fillText("CALENDARIO", w / 2, 44, w - 36);
       ctx.fillStyle = "#e8edf5";
       ctx.font = "900 120px Arial";
-      ctx.fillText("30", w / 2, 245);
+      ctx.fillText("30", w / 2, 245, w - 80);
       // Círculo rojo alrededor del 30
       ctx.strokeStyle = "#ff3b2c";
       ctx.lineWidth = 14;
