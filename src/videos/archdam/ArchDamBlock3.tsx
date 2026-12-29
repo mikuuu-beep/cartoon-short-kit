@@ -1,25 +1,29 @@
-import React from "react";
+import React, { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { ThreeCanvas } from "@remotion/three";
 import { useThree } from "@react-three/fiber";
 import { LowPolyActor, type LowPolyPose } from "../shared/LowPolyActor";
+import {
+  ARCH_BLUEPRINT,
+  ARCH_CHARACTER_SPOTS,
+  ARCH_CRACK_RED,
+  ARCH_DAM_HEIGHT,
+  ARCH_GREEN,
+  ARCH_HELMET_YELLOW,
+  ARCH_SKY,
+  ARCH_SUN,
+  buildArchDamWorld,
+} from "./archDamScene";
 
 export const ARCHDAM_BLOCK3_FRAMES = 360;
 export const ARCHDAM_BLOCK3_FPS = 30;
 export const ARCHDAM_BLOCK3_WIDTH = 1080;
 export const ARCHDAM_BLOCK3_HEIGHT = 1920;
 
-const SKY = "#78b8ff";
-const SUN_COLOR = "#fff4d6";
-const CONCRETE = "#e5e8ec";
-const WATER = "#1fa2c4";
-const CREST = "#d9f4fa";
-const TERRA_COTTA = "#8f6d4f";
-const GREEN = "#5b7c47";
-const HELMET_YELLOW = "#ffd34a";
-const BLUEPRINT = "#dbeafe";
-const CRACK_RED = "#c0392b";
+const WATER_LEVEL = 5.4;
+const CREST_OPACITY = 0.45;
+const ARCH_SHINE_COLOR = "#ffd166";
 
 const smoothstep = (t: number) => {
   const c = Math.max(0, Math.min(1, t));
@@ -27,44 +31,59 @@ const smoothstep = (t: number) => {
 };
 
 // ---------------------------------------------------------------------------
-// Cámaras por escena
+// Cámaras por escena (siempre dentro/encima del cañón, sin rocas en medio)
 // ---------------------------------------------------------------------------
 const Scene7Camera: React.FC<{ local: number }> = ({ local }) => {
   const { camera } = useThree();
-  const u = smoothstep(local / 179);
-  // Paneo rápido hacia la presa de arco intacta tras mostrar el muro recto
-  const px = THREE.MathUtils.lerp(6, -1, u);
-  const py = THREE.MathUtils.lerp(5.2, 4.6, u);
-  const pz = THREE.MathUtils.lerp(9, 6.2, u);
-  camera.position.set(px, py, pz);
-  const lx = THREE.MathUtils.lerp(2.2, -0.4, u);
-  camera.lookAt(lx, 2.6, -12);
+  const cam = camera as THREE.PerspectiveCamera;
+  cam.fov = 52;
+  cam.updateProjectionMatrix();
+
+  // Paneo continuo rápido: inicia enfocando el muro recto agrietado (derecha)
+  // y barre con energía hacia la presa de arco delgada e intacta (centro).
+  const pan = smoothstep((local - 48) / 76);
+  const px = THREE.MathUtils.lerp(4.4, -0.6, pan);
+  const py = THREE.MathUtils.lerp(6.4, 8.0, pan);
+  const pz = THREE.MathUtils.lerp(0.8, 7.2, pan);
+  cam.position.set(px, py, pz);
+
+  const lx = THREE.MathUtils.lerp(3.6, 0.0, pan);
+  const ly = THREE.MathUtils.lerp(3.3, 3.5, pan);
+  const lz = THREE.MathUtils.lerp(-9.0, -11.4, pan);
+  cam.lookAt(lx, ly, lz);
   return null;
 };
 
 const Scene8Camera: React.FC<{ local: number }> = ({ local }) => {
   const { camera } = useThree();
+  const cam = camera as THREE.PerspectiveCamera;
+  cam.fov = 54;
+  cam.updateProjectionMatrix();
+
+  // Plano medio-amplio heroico: arranca con el ingeniero y los dos rivales
+  // en la orilla (Y=1.25) y se aleja suavemente revelando todo el arco en el cañón.
   const u = smoothstep(local / 179);
-  // Plano medio-amplio heroico que se aleja suavemente revelando todo el arco
-  const px = THREE.MathUtils.lerp(2, 14, u);
-  const py = THREE.MathUtils.lerp(4.2, 6.6, u);
-  const pz = THREE.MathUtils.lerp(7, 12, u);
-  camera.position.set(px, py, pz);
-  const ly = THREE.MathUtils.lerp(2.6, 3.0, u);
-  const lz = THREE.MathUtils.lerp(-12, -14, u);
-  camera.lookAt(0, ly, lz);
+  const px = THREE.MathUtils.lerp(-0.4, 0.2, u);
+  const py = THREE.MathUtils.lerp(3.6, 9.6, u);
+  const pz = THREE.MathUtils.lerp(3.2, 14.2, u);
+  cam.position.set(px, py, pz);
+
+  const lx = THREE.MathUtils.lerp(-0.25, 0.0, u);
+  const ly = THREE.MathUtils.lerp(2.35, 3.1, u);
+  const lz = THREE.MathUtils.lerp(-4.8, -10.8, u);
+  cam.lookAt(lx, ly, lz);
   return null;
 };
 
 // ---------------------------------------------------------------------------
-// Iluminación diurna brillante y alto contraste (misma que los bloques 1 y 2)
+// Iluminación diurna brillante y alto contraste (misma paleta que Bloque 1 y 2)
 // ---------------------------------------------------------------------------
 const DayLights: React.FC = () => (
   <>
     <ambientLight intensity={0.4} color="#ffffff" />
-    <hemisphereLight args={[SKY, "#5b7c47", 0.4]} />
+    <hemisphereLight args={[ARCH_SKY, ARCH_GREEN, 0.4]} />
     <directionalLight
-      color={SUN_COLOR}
+      color={ARCH_SUN}
       intensity={1.3}
       position={[7, 13, 5]}
       castShadow
@@ -82,229 +101,165 @@ const DayLights: React.FC = () => (
 );
 
 // ---------------------------------------------------------------------------
-// Elementos del mundo
+// Muro recto grueso con grieta roja oscura (#c0392b) y temblor (Escena 7)
 // ---------------------------------------------------------------------------
-const Dam: React.FC = () => {
-  const segmentCount = 14;
-  const radius = 8.5;
-  const height = 5.2;
-  const thickness = 0.14;
-  const depth = 0.75;
+const StraightWallComparison: React.FC<{ local: number }> = ({ local }) => {
+  const t = local / 30;
+  // Leve temblor continuo ante la presión del embalse
+  const shakeX = Math.sin(t * 28) * 0.045;
+  const shakeY = Math.cos(t * 34) * 0.018;
+  const crackGrow = smoothstep(local / 55);
+
   return (
-    <group position={[0, 2.6, -2]} castShadow receiveShadow>
-      {Array.from({ length: segmentCount + 1 }).map((_, i) => {
-        const u = i / segmentCount;
-        const angle = (u - 0.5) * 0.55 * Math.PI;
-        const x = Math.sin(angle) * radius;
-        const z = (1 - Math.cos(angle)) * radius * 1.0;
-        return (
-          <mesh
-            key={i}
-            position={[x, 0, z]}
-            rotation={[0, angle, 0]}
-            castShadow
-            receiveShadow
-          >
-            <boxGeometry args={[thickness, height, depth]} />
-            <meshStandardMaterial
-              color={CONCRETE}
-              roughness={0.72}
-              flatShading
-            />
-          </mesh>
-        );
-      })}
+    <group position={[3.6 + shakeX, shakeY, -9.0]}>
+      {/* Muro recto grueso de concreto gris */}
+      <mesh position={[0, ARCH_DAM_HEIGHT / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[3.4, ARCH_DAM_HEIGHT, 1.85]} />
+        <meshStandardMaterial color="#9fa6b0" roughness={0.9} flatShading />
+      </mesh>
+
+      {/* Grieta vertical quebrada roja oscura (#c0392b) en la cara frontal */}
+      <group position={[0, 0, 0.945]} scale={[1, 0.35 + 0.65 * crackGrow, 1]}>
+        <mesh position={[-0.18, 4.7, 0]} rotation={[0, 0, 0.24]}>
+          <boxGeometry args={[0.2, 1.45, 0.05]} />
+          <meshStandardMaterial color={ARCH_CRACK_RED} roughness={0.85} flatShading />
+        </mesh>
+        <mesh position={[0.1, 3.45, 0]} rotation={[0, 0, -0.22]}>
+          <boxGeometry args={[0.22, 1.45, 0.05]} />
+          <meshStandardMaterial color={ARCH_CRACK_RED} roughness={0.85} flatShading />
+        </mesh>
+        <mesh position={[-0.12, 2.15, 0]} rotation={[0, 0, 0.18]}>
+          <boxGeometry args={[0.2, 1.5, 0.05]} />
+          <meshStandardMaterial color={ARCH_CRACK_RED} roughness={0.85} flatShading />
+        </mesh>
+        <mesh position={[0.04, 1.0, 0]} rotation={[0, 0, -0.14]}>
+          <boxGeometry args={[0.16, 1.1, 0.05]} />
+          <meshStandardMaterial color={ARCH_CRACK_RED} roughness={0.85} flatShading />
+        </mesh>
+      </group>
     </group>
   );
 };
 
-// Muro recto y muy grueso (escena 7)
-const StraightWall: React.FC = () => (
-  <group position={[3.6, 2.6, -2]} castShadow receiveShadow>
-    <mesh position={[0, 0, 0]} castShadow receiveShadow>
-      <boxGeometry args={[0.62, 6.5, 1.1]} />
-      <meshStandardMaterial
-        color="#b0b0b0"
-        roughness={0.9}
-        flatShading
-      />
-    </mesh>
-  </group>
-);
-
-// Grieta roja oscura en el muro recto (escena 7)
-const WallCrack: React.FC<{ shake: number }> = ({ shake }) => (
-  <group position={[3.6, 2.6 + shake * 0.03, -2]} rotation={[0, 0, shake * 0.02]}>
-    {[
-      [-0.24, 2.2, 0.56],
-      [-0.24, 0.6, 0.56],
-      [-0.24, -0.9, 0.56],
-    ].map(([x, y, z], i) => (
-      <mesh key={i} position={[x, y, z]} rotation={[0, 0, 0.15]}>
-        <boxGeometry args={[0.12, 0.85, 0.03]} />
-        <meshStandardMaterial color={CRACK_RED} roughness={0.85} flatShading />
-      </mesh>
-    ))}
-  </group>
-);
-
-// Agua turquesa con cresta blanca
-const Water: React.FC<{
-  levelY: number;
-  showCrest?: boolean;
-}> = ({ levelY, showCrest = true }) => {
-  return (
-    <>
-      <mesh position={[0, levelY, -15]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[60, 40]} />
-        <meshStandardMaterial color={WATER} roughness={0.35} metalness={0.1} flatShading />
-      </mesh>
-      {showCrest && (
-        <mesh
-          position={[0, levelY + 0.06, -15]}
-          rotation={[-Math.PI / 2, 0, 0]}
-        >
-          <planeGeometry args={[60, 42]} />
-          <meshStandardMaterial
-            color={CREST}
-            roughness={0.4}
-            transparent
-            opacity={0.7}
-            flatShading
-          />
-        </mesh>
-      )}
-    </>
-  );
-};
-
-const Mountain: React.FC<{
-  position: [number, number, number];
-  color: string;
-  scale: [number, number, number];
-}> = ({ position, color, scale }) => (
-  <mesh
-    position={position}
-    scale={scale}
-    rotation={[0.3, 0.7, 0.2]}
-    castShadow
-    receiveShadow
-  >
-    <dodecahedronGeometry args={[1.4, 0]} />
-    <meshStandardMaterial color={color} roughness={0.95} flatShading />
-  </mesh>
-);
-
+// ---------------------------------------------------------------------------
+// Props y poses de los personajes
+// ---------------------------------------------------------------------------
 const Blueprint: React.FC = () => (
-  <mesh position={[0, 1.1, 0.18]} rotation={[0, 0, 0.2]} castShadow>
-    <boxGeometry args={[0.45, 0.34, 0.02]} />
-    <meshStandardMaterial color={BLUEPRINT} roughness={0.8} flatShading />
+  <mesh position={[0, 1.1, 0.2]} rotation={[-0.25, 0, 0.15]} castShadow>
+    <boxGeometry args={[0.52, 0.38, 0.025]} />
+    <meshStandardMaterial color={ARCH_BLUEPRINT} roughness={0.8} flatShading />
   </mesh>
 );
 
-// ---------------------------------------------------------------------------
-// Poses de los personajes
-// ---------------------------------------------------------------------------
 const engineerPose: LowPolyPose = {
-  torsoRot: [0.05, 0, 0],
-  headRot: [-0.05, 0.2, 0],
-  rightArmRot: [-0.45, 0, 0.15],
-  rightForearmRot: [-0.8, 0, 0],
-  leftArmRot: [-0.45, 0, -0.15],
-  leftForearmRot: [-0.8, 0, 0],
+  torsoRot: [0.04, 0, 0],
+  headRot: [-0.04, 0.18, 0],
+  rightArmRot: [-0.55, 0, 0.15],
+  rightForearmRot: [-0.9, 0, 0],
+  leftArmRot: [-0.55, 0, -0.15],
+  leftForearmRot: [-0.9, 0, 0],
 };
 
 const rivalAmazedPose = (local: number): LowPolyPose => {
   const b = Math.sin((local / 26) * Math.PI * 2) * 0.06;
   return {
-    torsoRot: [b * 0.3, 0, 0],
-    headRot: [-0.05, 0.18, 0],
-    rightArmRot: [-0.05, 0, 0.15],
-    rightForearmRot: [-0.2, 0, 0],
-    leftArmRot: [-0.05, 0, -0.15],
-    leftForearmRot: [-0.2, 0, 0],
+    torsoRot: [-0.06 + b * 0.3, 0, 0],
+    headRot: [-0.08, 0.14, 0],
+    rightArmRot: [-0.15, 0, 0.52 + b * 0.16],
+    rightForearmRot: [-0.35, 0, 0],
+    leftArmRot: [-0.15, 0, -0.52 - b * 0.16],
+    leftForearmRot: [-0.35, 0, 0],
   };
 };
 
 // ---------------------------------------------------------------------------
-// Escena 7 (frames 0-179) — Contraste rápido: muro recto vs. arco
+// Contenido 3D: mundo compartido + comparación Escena 7 + cierre Escena 8
 // ---------------------------------------------------------------------------
-const Scene7: React.FC<{ frame: number }> = ({ frame }) => {
-  const local = frame;
-  const u = smoothstep(local / 179);
-  const t = local / 30;
-  // Temblor leve del muro recto ante la presión del agua
-  const shake = Math.sin(t * 4) * 0.05;
-  // El muro recto aparece brevemente (primer tercio) y luego se oculta
-  const showWall = u < 0.6;
-  return (
-    <>
-      <DayLights />
-      <Scene7Camera local={local} />
-      <Dam />
-      <Water levelY={3.6} showCrest={true} />
-      {showWall && <StraightWall />}
-      {showWall && <WallCrack shake={shake} />}
-      <Mountain position={[-13, 1, -8]} color={TERRA_COTTA} scale={[3, 3.2, 2.6]} />
-      <Mountain position={[13, 1, -10]} color={GREEN} scale={[2.8, 3, 2.9]} />
-      <Mountain position={[-15, 0.5, -16]} color={GREEN} scale={[3.2, 2.8, 3]} />
-      <Mountain position={[15, 0.5, -14]} color={TERRA_COTTA} scale={[3, 3.1, 2.7]} />
-    </>
+const SceneContent: React.FC<{ frame: number }> = ({ frame }) => {
+  const world = useMemo(
+    () => buildArchDamWorld({ waterLevel: WATER_LEVEL, crestOpacity: CREST_OPACITY }),
+    []
   );
-};
+  useEffect(() => () => world.dispose(), [world]);
 
-// ---------------------------------------------------------------------------
-// Escena 8 (frames 180-359) — Cierre triunfal y ahorro de concreto
-// ---------------------------------------------------------------------------
-const Scene8: React.FC<{ frame: number }> = ({ frame }) => {
-  const local = frame - 180;
+  const scene = frame < 180 ? 7 : 8;
+  const local = scene === 7 ? frame : frame - 180;
+  const t = local / 30;
+
+  world.setWaterLevel(WATER_LEVEL);
+  world.setCrestOpacity(CREST_OPACITY);
+
+  // Destello suave en la presa de arco al revelarla intacta (Escena 7 tras el paneo)
+  const archReveal = scene === 7 ? smoothstep((local - 75) / 55) : 0;
+  const pulse = 0.5 - 0.5 * Math.cos(t * Math.PI * 1.4);
+  world.materials.concrete.emissive.set(ARCH_SHINE_COLOR);
+  world.materials.concrete.emissiveIntensity =
+    scene === 7 ? archReveal * (0.08 + 0.16 * pulse) : 0;
+
   const amazed = rivalAmazedPose(local);
+  // El muro recto se mantiene en la primera parte de la escena 7 mientras paneamos al arco
+  const showStraightWall = scene === 7 && local < 115;
+
   return (
     <>
       <DayLights />
-      <Scene8Camera local={local} />
-      <Dam />
-      <Water levelY={3.0} showCrest={true} />
-      <Mountain position={[-12, 1, -9]} color={TERRA_COTTA} scale={[3, 3.1, 2.8]} />
-      <Mountain position={[12, 1, -11]} color={GREEN} scale={[2.9, 3, 2.9]} />
-      <Mountain position={[-14, 0.5, -17]} color={GREEN} scale={[3.3, 2.9, 3]} />
-      <Mountain position={[14, 0.5, -15]} color={TERRA_COTTA} scale={[3.1, 3.2, 2.8]} />
-      <group position={[-1.6, 0, -3.6]} rotation={[0, 0.2, 0]}>
-        <LowPolyActor
-          skinColor="#e8c4a0"
-          shirtColor="#c05a4a"
-          pantsColor="#3d3228"
-          shoeColor="#2a2a2a"
-          hairColor="#5d4037"
-          mouthOpen={0.4}
-          pose={amazed}
+      {scene === 7 && <Scene7Camera local={local} />}
+      {scene === 8 && <Scene8Camera local={local} />}
+
+      <primitive object={world.group} />
+
+      {showStraightWall && <StraightWallComparison local={local} />}
+
+      {scene === 7 && archReveal > 0.05 && (
+        <pointLight
+          position={[0, 4.9, -8.8]}
+          color={ARCH_SHINE_COLOR}
+          intensity={10 * archReveal + 8 * archReveal * pulse}
+          distance={16}
+          decay={2}
         />
-      </group>
-      <group position={[1.6, 0, -3.8]} rotation={[0, -0.2, 0]}>
-        <LowPolyActor
-          skinColor="#e8c4a0"
-          shirtColor="#7a9a5a"
-          pantsColor="#3d3228"
-          shoeColor="#2a2a2a"
-          hairColor="#2b1f18"
-          mouthOpen={0.35}
-          pose={amazed}
-        />
-      </group>
-      <group position={[-4, 0, -5]} rotation={[0, 0.55, 0]}>
-        <LowPolyActor
-          skinColor="#e8c4a0"
-          shirtColor="#4a6fa5"
-          pantsColor="#2f3b4c"
-          shoeColor="#2a2a2a"
-          hairColor="#3d2b1f"
-          hat="fedora"
-          hatColor={HELMET_YELLOW}
-          mouthOpen={0.2}
-          pose={engineerPose}
-        />
-        <Blueprint />
-      </group>
+      )}
+
+      {scene === 8 && (
+        <>
+          <group position={ARCH_CHARACTER_SPOTS.engineer} rotation={[0, 0.25, 0]}>
+            <LowPolyActor
+              skinColor="#e8c4a0"
+              shirtColor="#4a6fa5"
+              pantsColor="#2f3b4c"
+              shoeColor="#2a2a2a"
+              hairColor="#3d2b1f"
+              hat="fedora"
+              hatColor={ARCH_HELMET_YELLOW}
+              mouthOpen={0.22}
+              pose={engineerPose}
+            />
+            <Blueprint />
+          </group>
+          <group position={ARCH_CHARACTER_SPOTS.rivalA} rotation={[0, -0.08, 0]}>
+            <LowPolyActor
+              skinColor="#e8c4a0"
+              shirtColor="#c05a4a"
+              pantsColor="#3d3228"
+              shoeColor="#2a2a2a"
+              hairColor="#5d4037"
+              mouthOpen={0.55}
+              pose={amazed}
+            />
+          </group>
+          <group position={ARCH_CHARACTER_SPOTS.rivalB} rotation={[0, -0.3, 0]}>
+            <LowPolyActor
+              skinColor="#e8c4a0"
+              shirtColor="#7a9a5a"
+              pantsColor="#3d3228"
+              shoeColor="#2a2a2a"
+              hairColor="#2b1f18"
+              mouthOpen={0.5}
+              pose={amazed}
+            />
+          </group>
+        </>
+      )}
     </>
   );
 };
@@ -312,21 +267,19 @@ const Scene8: React.FC<{ frame: number }> = ({ frame }) => {
 // ---------------------------------------------------------------------------
 export const ArchDamBlock3: React.FC = () => {
   const frame = useCurrentFrame();
-  const scene = frame < 180 ? 1 : 2;
 
   return (
-    <AbsoluteFill style={{ background: SKY }}>
+    <AbsoluteFill style={{ background: ARCH_SKY }}>
       <ThreeCanvas
         width={ARCHDAM_BLOCK3_WIDTH}
         height={ARCHDAM_BLOCK3_HEIGHT}
         shadows
-        camera={{ fov: 45, near: 0.1, far: 120, position: [6, 5.2, 9] }}
+        camera={{ fov: 52, near: 0.1, far: 180, position: [4.4, 6.4, 0.8] }}
         gl={{ antialias: true, powerPreference: "high-performance" }}
       >
-        <color attach="background" args={[SKY]} />
-        <fog attach="fog" args={[SKY, 6, 75]} />
-        {scene === 1 && <Scene7 frame={frame} />}
-        {scene === 2 && <Scene8 frame={frame} />}
+        <color attach="background" args={[ARCH_SKY]} />
+        <fog attach="fog" args={[ARCH_SKY, 40, 140]} />
+        <SceneContent frame={frame} />
       </ThreeCanvas>
     </AbsoluteFill>
   );
