@@ -14,6 +14,13 @@ import { Ch4NurseSpy } from "./somerton/Ch4NurseSpy";
 import { Ch5DnaTwist } from "./somerton/Ch5DnaTwist";
 import { Ch6OpenQuestions } from "./somerton/Ch6OpenQuestions";
 import { CHAPTER_BY_ID } from "./somerton/story";
+import {
+  MostWanted30Days,
+  MOST_WANTED_FPS,
+  MOST_WANTED_FRAMES,
+  MOST_WANTED_HEIGHT,
+  MOST_WANTED_WIDTH,
+} from "./videos/mostwanted30days/MostWanted30Days";
 
 export const WIDTH = 1080;
 export const HEIGHT = 1920;
@@ -124,6 +131,14 @@ export const Root: React.FC = () => (
       fps={30}
       width={1920}
       height={1080}
+    />
+    <Composition
+      id="MostWanted30Days"
+      component={MostWanted30Days}
+      durationInFrames={MOST_WANTED_FRAMES}
+      fps={MOST_WANTED_FPS}
+      width={MOST_WANTED_WIDTH}
+      height={MOST_WANTED_HEIGHT}
     />
   </>
 );
