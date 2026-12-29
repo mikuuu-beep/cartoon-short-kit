@@ -185,8 +185,8 @@ const ContextOverlays: React.FC<{ frame: number }> = ({ frame }) => {
         style={{
           position: "absolute",
           right: 64,
-          top: "30%",
-          maxWidth: 580,
+          top: "38%",
+          maxWidth: 520,
           display: "flex",
           flexDirection: "column",
           gap: 14,
@@ -235,7 +235,7 @@ const ContextOverlays: React.FC<{ frame: number }> = ({ frame }) => {
         style={{
           justifyContent: "flex-start",
           alignItems: "center",
-          paddingTop: 185,
+          paddingTop: 118,
           pointerEvents: "none",
         }}
       >
@@ -244,9 +244,9 @@ const ContextOverlays: React.FC<{ frame: number }> = ({ frame }) => {
             background: "rgba(6, 12, 24, 0.92)",
             border: "5px solid #ffd93b",
             borderRadius: 12,
-            padding: "24px 48px",
+            padding: "16px 36px",
             fontFamily: DISPLAY_FONT,
-            fontSize: 64,
+            fontSize: 54,
             fontWeight: 900,
             color: "#ffd93b",
             letterSpacing: 1,
@@ -316,12 +316,12 @@ const ContextOverlays: React.FC<{ frame: number }> = ({ frame }) => {
       <div
         style={{
           position: "absolute",
-          left: 64,
-          top: "28%",
+          left: 56,
+          top: "48%",
           background: "rgba(244, 234, 210, 0.96)",
           border: "4px solid #8f1d14",
           borderRadius: 8,
-          padding: "16px 30px",
+          padding: "12px 22px",
           boxShadow: "0 16px 40px rgba(0,0,0,0.65)",
         }}
       >
@@ -339,7 +339,7 @@ const ContextOverlays: React.FC<{ frame: number }> = ({ frame }) => {
         <div
           style={{
             fontFamily: DISPLAY_FONT,
-            fontSize: 64,
+            fontSize: 52,
             fontWeight: 900,
             color: "#b81d1d",
             lineHeight: 1.05,

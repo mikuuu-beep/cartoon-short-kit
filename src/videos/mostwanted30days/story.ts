@@ -317,8 +317,8 @@ export const CAMERA_STOPS: CameraStop[] = [
   { t: 104, p: [0.8, 1.6, 4.0], look: [0, 1.45, -3.5], fov: 50, move: 0, creep: 0.04 },
 
   // CAP 2 · DÍA 3 (120–190s)
-  { t: 120, p: [-2.2, 1.55, 3.9], look: [-1.4, 1.3, -1.2], fov: 48, move: 0, creep: 0.03 },
-  { t: 145, p: [1.4, 2.35, 5.4], look: [0.4, 1.2, -0.6], fov: 52, move: 14 },
+  { t: 120, p: [-2.85, 1.72, 4.35], look: [-1.5, 1.35, -1.25], fov: 52, move: 0, creep: 0.02 },
+  { t: 145, p: [1.1, 2.45, 5.95], look: [0.1, 1.25, -0.75], fov: 54, move: 14 },
   { t: 168, p: [2.8, 1.45, 4.2], look: [0, 1.2, 0.2], fov: 50, move: 12, creep: -0.02 },
 
   // CAP 3 · DÍA 7 (190–265s)
@@ -340,7 +340,7 @@ export const CAMERA_STOPS: CameraStop[] = [
   // CAP 6 · DÍA 30 — LA PROMESA (420–495s)
   { t: 420, p: [-1.1, 1.45, 2.75], look: [0, 1.32, 0], fov: 46, move: 0, creep: 0.015 },
   // Plano del calendario con el día encerrado en círculo (duda 9% -> 8% amarillo)
-  { t: 468, p: [1.05, 1.62, 1.9], look: [1.15, 1.55, -1.6], fov: 38, move: 6 },
+  { t: 468, p: [1.2, 1.58, 0.35], look: [1.2, 1.58, -1.98], fov: 40, move: 6 },
   // Golpe de luces policiales rojas y azules en la ventana (14520f = 484s)
   { t: 484, p: [-0.8, 1.55, 3.6], look: [0, 1.35, -1.2], fov: 54, move: 0, creep: -0.04 },
 

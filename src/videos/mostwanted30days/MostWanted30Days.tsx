@@ -124,7 +124,7 @@ const SceneContent: React.FC = () => {
       actorPose = { torsoRot: [0.12, 0, 0], headRot: [0.15, 0.2, 0] };
     }
   } else if (phase.id === "ch5") {
-    actorPos = [-0.55, 0, 0.1];
+    actorPos = [-0.9, 0, 0.15];
     actorRot = [0, Math.PI - 0.35, 0];
     actorPose = { headRot: [0.02, 0.18, 0] };
   } else if (phase.id === "ch6") {
@@ -215,7 +215,7 @@ const SceneContent: React.FC = () => {
       {/* CAP 5: Rosa detrás del mostrador cálido */}
       {phase.id === "ch5" && (
         <LowPolyActor
-          position={[0.35, 0, -1.75]}
+          position={[0.62, 0, -1.75]}
           rotation={[0, -0.18, 0]}
           shirtColor="#a64b34"
           pantsColor="#2e241d"
@@ -236,7 +236,7 @@ export const MostWanted30Days: React.FC = () => {
         width={WIDTH}
         height={HEIGHT}
         shadows
-        gl={{ antialias: true, powerPreference: "high-performance", toneMappingExposure: 1.05 }}
+        gl={{ antialias: true, powerPreference: "high-performance", toneMappingExposure: 1.22 }}
         camera={{ fov: 50, near: 0.1, far: 160 }}
       >
         <SceneContent />
