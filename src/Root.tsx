@@ -8,6 +8,7 @@ import { FlannanBlock1, FLANNAN_BLOCK1_FRAMES } from "./videos/flannan/FlannanBl
 import { FlannanBlock2, FLANNAN_BLOCK2_FRAMES } from "./videos/flannan/FlannanBlock2";
 import { FlannanBlock3, FLANNAN_BLOCK3_FRAMES } from "./videos/flannan/FlannanBlock3";
 import { ArchDamBlock1, ARCHDAM_FRAMES } from "./videos/archdam/ArchDamBlock1";
+import { ArchDamBlock2, ARCHDAM_BLOCK2_FRAMES } from "./videos/archdam/ArchDamBlock2";
 import { Ch1Hook } from "./somerton/Ch1Hook";
 import { Ch2NoLabels } from "./somerton/Ch2NoLabels";
 import { Ch3BookCode } from "./somerton/Ch3BookCode";
@@ -89,6 +90,14 @@ export const Root: React.FC = () => (
       id="ArchDamBlock1"
       component={ArchDamBlock1}
       durationInFrames={ARCHDAM_FRAMES}
+      fps={FPS}
+      width={WIDTH}
+      height={HEIGHT}
+    />
+    <Composition
+      id="ArchDamBlock2"
+      component={ArchDamBlock2}
+      durationInFrames={ARCHDAM_BLOCK2_FRAMES}
       fps={FPS}
       width={WIDTH}
       height={HEIGHT}
