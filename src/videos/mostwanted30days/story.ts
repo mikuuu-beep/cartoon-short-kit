@@ -260,12 +260,12 @@ export const CAPTIONS: CaptionCue[] = [
   { from: 1520, to: 2040, text: "APAGAS EL TELÉFONO. PERO LA SEÑAL SIGUE SALIENDO.", tone: "red", phase: "ch1" },
   { from: 2040, to: 2390, text: "UN CAMIÓN DE REPARTO. TU ÚNICA SALIDA.", tone: "white", phase: "ch1" },
   { from: 2650, to: 3110, text: "NADIE TE VIO SUBIR. NADIE TE VIO BAJAR.", tone: "white", phase: "ch1" },
-  { from: 3120, to: 3590, text: "El sospechoso no está. Pero encontramos sus fotos", tone: "yellow", phase: "ch1" },
+  { from: 3120, to: 3590, text: "EL SOSPECHOSO NO ESTÁ. PERO ENCONTRAMOS SUS FOTOS", tone: "yellow", phase: "ch1" },
 
   // Capítulo 2 · Día 3 (3600–5700)
   { from: 3630, to: 4220, text: "TU DINERO DESAPARECE ANTES DE QUE AMANEZCA", tone: "red", phase: "ch2" },
   { from: 4220, to: 4920, text: "UNA CÁMARA BARRE LA ACERA CADA CUATRO SEGUNDOS", tone: "white", phase: "ch2" },
-  { from: 4920, to: 5690, text: "CAMBIAS EL PASO. CAMBIAS LA POSTURA. NO MIRES ATRÁS.", tone: "yellow", phase: "ch2" },
+  { from: 4920, to: 5698, text: "CAMBIAS EL PASO. CAMBIAS LA POSTURA. NO MIRES ATRÁS.", tone: "yellow", phase: "ch2" },
 
   // Capítulo 3 · Día 7 (5700–7950)
   { from: 5730, to: 6640, text: "EN LA NIEBLA, CADA PANTALLA TE ESTÁ GRABANDO", tone: "white", phase: "ch3" },
@@ -281,7 +281,7 @@ export const CAPTIONS: CaptionCue[] = [
   { from: 10080, to: 10670, text: "AFUERA LLUEVE. ADENTRO, AL FIN, HAY CALOR.", tone: "amber", phase: "ch5" },
   { from: 10670, to: 11380, text: "EL PERIÓDICO SUBE LA RECOMPENSA A $100M", tone: "yellow", phase: "ch5" },
   { from: 11380, to: 12020, text: "UN TELÉFONO VIEJO EN EL MOSTRADOR DE ROSA", tone: "amber", phase: "ch5" },
-  { from: 12020, to: 12590, text: "EL CALENDARIO LO DICE CLARO: Faltan 4 días", tone: "yellow", phase: "ch5" },
+  { from: 12020, to: 12590, text: "EL CALENDARIO LO DICE CLARO: FALTAN 4 DÍAS", tone: "yellow", phase: "ch5" },
 
   // Capítulo 6 · Día 30 (12600–14850)
   { from: 12630, to: 13520, text: "SOLO LA PANTALLA ILUMINA TU CARA", tone: "white", phase: "ch6" },
@@ -334,13 +334,13 @@ export const CAMERA_STOPS: CameraStop[] = [
   // CAP 5 · DÍA 21 — REFUGIO CÁLIDO DE ROSA (335–420s)
   { t: 335, p: [0.4, 1.65, 4.5], look: [0, 1.35, -1.0], fov: 50, move: 0, creep: 0.02 },
   { t: 362, p: [-1.4, 1.55, 3.2], look: [0.4, 1.2, -1.2], fov: 46, move: 12 },
-  // Calendario "Faltan 4 días" + teléfono viejo en el mostrador
-  { t: 392, p: [1.35, 1.55, 2.65], look: [1.1, 1.35, -1.8], fov: 42, move: 10 },
+  // Calendario "Faltan 4 días" + teléfono viejo en el mostrador (protagonista fuera del borde izquierdo)
+  { t: 392, p: [1.55, 1.55, 2.25], look: [1.15, 1.38, -1.8], fov: 40, move: 10 },
 
   // CAP 6 · DÍA 30 — LA PROMESA (420–495s)
   { t: 420, p: [-1.1, 1.45, 2.75], look: [0, 1.32, 0], fov: 46, move: 0, creep: 0.015 },
   // Plano del calendario con el día encerrado en círculo (duda 9% -> 8% amarillo)
-  { t: 468, p: [1.2, 1.58, -0.1], look: [1.2, 1.58, -1.98], fov: 36, move: 6 },
+  { t: 468, p: [1.78, 1.58, -0.1], look: [1.78, 1.58, -1.98], fov: 36, move: 6 },
   // Golpe de luces policiales rojas y azules en la ventana (14520f = 484s)
   { t: 484, p: [-0.8, 1.55, 3.6], look: [0, 1.35, -1.2], fov: 54, move: 0, creep: -0.04 },
 

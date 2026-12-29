@@ -17,9 +17,6 @@ import {
   CH3_ARVEN_FROM,
   CH3_ARVEN_TEXT,
   CH3_ARVEN_TO,
-  CH5_CALENDAR_FROM,
-  CH5_CALENDAR_TEXT,
-  CH5_CALENDAR_TO,
   CH5_PAPER_FROM,
   CH5_PAPER_TO,
   CH6_BREACH_FRAME,
@@ -347,30 +344,6 @@ const ContextOverlays: React.FC<{ frame: number }> = ({ frame }) => {
         >
           $100M
         </div>
-      </div>
-    );
-  }
-
-  // Capítulo 5: calendario "Faltan 4 días"
-  if (frame >= CH5_CALENDAR_FROM && frame < CH5_CALENDAR_TO) {
-    return (
-      <div
-        style={{
-          position: "absolute",
-          right: 64,
-          top: "28%",
-          background: "rgba(42, 26, 12, 0.94)",
-          border: "4px solid #ffbe66",
-          borderRadius: 10,
-          padding: "16px 30px",
-          fontFamily: DISPLAY_FONT,
-          fontSize: 42,
-          fontWeight: 900,
-          color: "#ffd98a",
-          boxShadow: "0 14px 36px rgba(0,0,0,0.65)",
-        }}
-      >
-        {CH5_CALENDAR_TEXT}
       </div>
     );
   }

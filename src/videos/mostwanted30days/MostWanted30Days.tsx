@@ -100,10 +100,10 @@ const SceneContent: React.FC = () => {
       };
     }
   } else if (phase.id === "ch2") {
-    // Cambia su postura/paso suavemente al pasar junto a los dos policías
+    // Cambia su postura/paso suavemente al pasar junto a los dos policías (separado en Z)
     const u = ramp(animFrame, phase.from, phase.to);
     const crouchBlend = smooth(u, 0.48, 0.56);
-    actorPos = [-1.8 + u * 3.8, 0, 0.4];
+    actorPos = [-1.8 + u * 3.8, 0, 0.65];
     actorRot = [0, Math.PI * 0.48, 0];
     const baseWalk = getWalkPose(animFrame, FPS, 1.35);
     actorPose = {
@@ -119,7 +119,7 @@ const SceneContent: React.FC = () => {
     if (frame < CH4_ROAD_FROM) {
       showActor = false; // Solo mapa 3D apagándose por zonas
     } else {
-      actorPos = [-0.25, 0, 0.0];
+      actorPos = [-0.75, 0, 0.0];
       actorRot = [0, 0.3, 0];
       actorPose = { torsoRot: [0.12, 0, 0], headRot: [0.15, 0.2, 0] };
     }
@@ -182,11 +182,11 @@ const SceneContent: React.FC = () => {
         </>
       )}
 
-      {/* CAP 2: dos policías en la acera con poses variadas */}
+      {/* CAP 2: dos policías junto a la pared con separación clara en Z */}
       {phase.id === "ch2" && (
         <>
           <LowPolyActor
-            position={[0.62, 0, -1.05]}
+            position={[0.62, 0, -1.65]}
             rotation={[0, -0.28, 0]}
             shirtColor="#1d2f4f"
             pantsColor="#101826"
@@ -195,7 +195,7 @@ const SceneContent: React.FC = () => {
             pose={{ headRot: [0.04, -0.18, 0], rightArmRot: [-0.25, 0, -0.16] }}
           />
           <LowPolyActor
-            position={[1.58, 0, -1.18]}
+            position={[1.58, 0, -1.72]}
             rotation={[0, -0.68, 0]}
             shirtColor="#1d2f4f"
             pantsColor="#101826"

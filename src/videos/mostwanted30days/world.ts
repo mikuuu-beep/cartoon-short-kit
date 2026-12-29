@@ -319,11 +319,11 @@ export class MostWantedWorld {
 
     // 2 charcos oscuros brillantes que reflejan las pantallas sin parecer agujeros
     const puddleMat = new THREE.MeshStandardMaterial({
-      color: "#161e2c",
+      color: "#223047",
       roughness: 0.12,
-      metalness: 0.65,
+      metalness: 0.08,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.48,
     });
     const p1 = new THREE.Mesh(new THREE.CircleGeometry(0.95, 20), puddleMat);
     p1.rotation.x = -Math.PI / 2;
@@ -798,7 +798,7 @@ export class MostWantedWorld {
     g.add(atmBody);
 
     const signTex = makeCanvasTexture(384, 96, (ctx, w, h) => {
-      ctx.fillStyle = "#b81d18";
+      ctx.fillStyle = "#b91c1c";
       ctx.fillRect(0, 0, w, h);
       ctx.fillStyle = "#ffffff";
       ctx.font = "900 44px Arial";
@@ -807,10 +807,18 @@ export class MostWantedWorld {
     });
     const atmCanopy = new THREE.Mesh(
       new THREE.BoxGeometry(1.25, 0.28, 0.98),
-      new THREE.MeshBasicMaterial({ map: signTex })
+      mkStd("#b91c1c", 0.55)
     );
     atmCanopy.position.set(-1.6, 2.24, -1.58);
     g.add(atmCanopy);
+
+    // Letrero frontal "CAJERO 24H" únicamente en la cara +Z (sin estirarse en los costados)
+    const atmSignFront = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.22, 0.26),
+      new THREE.MeshBasicMaterial({ map: signTex })
+    );
+    atmSignFront.position.set(-1.6, 2.24, -1.085);
+    g.add(atmSignFront);
 
     const atmTex = makeCanvasTexture(384, 256, (ctx, w, h) => {
       ctx.fillStyle = "#450508";
@@ -997,10 +1005,10 @@ export class MostWantedWorld {
     const silMat = mkStd("#141923", 0.95);
     const phoneMat = mkEmissive("#ffd7c2", "#ff4a3a", 1.8);
     const phoneSilCoords: [number, number][] = [
-      [-3.5, -2.5],
-      [-2.1, -3.2],
-      [2.0, -3.1],
-      [3.4, -2.3],
+      [-4.1, -3.7],
+      [-2.2, -4.5],
+      [2.1, -4.4],
+      [3.9, -3.5],
     ];
     for (const [sx, sz] of phoneSilCoords) {
       const sil = new THREE.Group();
@@ -1322,19 +1330,19 @@ export class MostWantedWorld {
     counterTop.castShadow = true;
     g.add(counter, counterTop);
 
-    // Taza con asa y ligero vapor
+    // Taza con asa y vapor discreto desplazada hacia la izquierda (lejos del rostro de Rosa)
     const mugGroup = new THREE.Group();
-    mugGroup.position.set(0.08, 1.1, -0.92);
+    mugGroup.position.set(-0.22, 1.1, -0.92);
     const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.14, 10), mkStd("#d8c8b0", 0.65));
     const handle = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.012, 6, 12), mkStd("#d8c8b0", 0.65));
     handle.position.set(0.08, 0, 0);
     mugGroup.add(mug, handle);
     g.add(mugGroup);
 
-    const steamMat = new THREE.MeshBasicMaterial({ color: "#fff4e0", transparent: true, opacity: 0.25, depthWrite: false });
+    const steamMat = new THREE.MeshBasicMaterial({ color: "#fff4e0", transparent: true, opacity: 0.12, depthWrite: false });
     for (let s = 0; s < 3; s++) {
-      const wisp = new THREE.Mesh(new THREE.SphereGeometry(0.035 + s * 0.012, 6, 6), steamMat);
-      wisp.position.set(0.08, 1.24 + s * 0.08, -0.92);
+      const wisp = new THREE.Mesh(new THREE.SphereGeometry(0.025 + s * 0.008, 6, 6), steamMat);
+      wisp.position.set(-0.22, 1.2 + s * 0.05, -0.92);
       g.add(wisp);
       this.ch5SteamWisps.push(wisp);
     }
@@ -1625,7 +1633,7 @@ export class MostWantedWorld {
       new THREE.PlaneGeometry(0.86, 0.86),
       new THREE.MeshBasicMaterial({ map: calTex })
     );
-    cal.position.set(1.2, 1.58, -1.98);
+    cal.position.set(1.78, 1.58, -1.98);
     g.add(cal);
 
     // Ventana con cortinas laterales, marco, cruceta y alféizar
@@ -1868,8 +1876,8 @@ export class MostWantedWorld {
       });
       this.ch5SteamWisps.forEach((wisp, i) => {
         const cycle = (t * 0.8 + i * 0.33) % 1;
-        wisp.position.y = 1.22 + cycle * 0.32;
-        wisp.position.x = 0.08 + Math.sin(t * 2 + i) * 0.025;
+        wisp.position.y = 1.2 + cycle * 0.16;
+        wisp.position.x = -0.22 + Math.sin(t * 2 + i) * 0.02;
       });
     }
 
