@@ -149,9 +149,9 @@ const SceneContent: React.FC = () => {
         <LowPolyActor
           position={actorPos}
           rotation={actorRot}
-          shirtColor={phase.id === "ch5" ? "#3b566e" : "#22466e"}
+          shirtColor={phase.id === "ch5" ? "#3b566e" : "#2c4a6b"}
           pantsColor="#181c24"
-          coatLength="long"
+          coatLength="normal"
           blink={blink}
           pose={actorPose}
         />
@@ -182,45 +182,50 @@ const SceneContent: React.FC = () => {
         </>
       )}
 
-      {/* CAP 2: dos policías en la acera */}
+      {/* CAP 2: dos policías en la acera con poses variadas */}
       {phase.id === "ch2" && (
         <>
           <LowPolyActor
-            position={[0.65, 0, -1.05]}
-            rotation={[0, -0.35, 0]}
+            position={[0.62, 0, -1.05]}
+            rotation={[0, -0.28, 0]}
             shirtColor="#1d2f4f"
             pantsColor="#101826"
             hat="fedora"
             hatColor="#16233a"
+            pose={{ headRot: [0.04, -0.18, 0], rightArmRot: [-0.25, 0, -0.16] }}
           />
           <LowPolyActor
-            position={[1.55, 0, -1.15]}
-            rotation={[0, -0.55, 0]}
+            position={[1.58, 0, -1.18]}
+            rotation={[0, -0.68, 0]}
             shirtColor="#1d2f4f"
             pantsColor="#101826"
             hat="fedora"
             hatColor="#16233a"
+            pose={{ headRot: [-0.02, 0.22, 0], leftArmRot: [-0.18, 0, 0.18] }}
           />
         </>
       )}
 
-      {/* CAP 3: siluetas oscuras con celulares en la niebla */}
+      {/* CAP 3: siluetas oscuras en el mercado con niebla */}
       {phase.id === "ch3" && (
         <>
           <LowPolyActor position={[-2.6, 0, -2.2]} rotation={[0, 0.7, 0]} shirtColor="#171b24" />
           <LowPolyActor position={[2.8, 0, -2.0]} rotation={[0, -0.7, 0]} shirtColor="#171b24" />
+          <LowPolyActor position={[-4.2, 0, -3.1]} rotation={[0, 0.35, 0]} shirtColor="#141922" />
+          <LowPolyActor position={[0.9, 0, -3.6]} rotation={[0, -0.25, 0]} shirtColor="#151b24" />
+          <LowPolyActor position={[4.1, 0, -3.0]} rotation={[0, -0.55, 0]} shirtColor="#141922" />
         </>
       )}
 
       {/* CAP 5: Rosa detrás del mostrador cálido */}
       {phase.id === "ch5" && (
         <LowPolyActor
-          position={[0.62, 0, -1.75]}
-          rotation={[0, -0.18, 0]}
+          position={[0.5, 0, -1.75]}
+          rotation={[0, -0.22, 0]}
           shirtColor="#a64b34"
           pantsColor="#2e241d"
           hairColor="#3d2c22"
-          pose={{ headRot: [0, -0.12, 0] }}
+          pose={{ headRot: [0, -0.14, 0] }}
         />
       )}
     </>

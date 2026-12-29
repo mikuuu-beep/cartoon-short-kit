@@ -329,7 +329,7 @@ export const CAMERA_STOPS: CameraStop[] = [
   // CAP 4 · DÍA 14 (265–335s)
   { t: 265, p: [0.0, 5.2, 6.8], look: [0, 0.2, 0], fov: 50, move: 0, creep: 0.02 },
   { t: 298, p: [0.8, 1.5, 5.2], look: [0, 1.1, -1.5], fov: 52, move: 0, creep: 0.03 },
-  { t: 318, p: [1.6, 1.15, 2.8], look: [0.6, 0.45, -0.4], fov: 44, move: 10 },
+  { t: 318, p: [1.55, 1.38, 3.8], look: [0.25, 0.72, -0.3], fov: 46, move: 10 },
 
   // CAP 5 · DÍA 21 — REFUGIO CÁLIDO DE ROSA (335–420s)
   { t: 335, p: [0.4, 1.65, 4.5], look: [0, 1.35, -1.0], fov: 50, move: 0, creep: 0.02 },
@@ -340,7 +340,7 @@ export const CAMERA_STOPS: CameraStop[] = [
   // CAP 6 · DÍA 30 — LA PROMESA (420–495s)
   { t: 420, p: [-1.1, 1.45, 2.75], look: [0, 1.32, 0], fov: 46, move: 0, creep: 0.015 },
   // Plano del calendario con el día encerrado en círculo (duda 9% -> 8% amarillo)
-  { t: 468, p: [1.2, 1.58, 0.35], look: [1.2, 1.58, -1.98], fov: 40, move: 6 },
+  { t: 468, p: [1.2, 1.58, -0.1], look: [1.2, 1.58, -1.98], fov: 36, move: 6 },
   // Golpe de luces policiales rojas y azules en la ventana (14520f = 484s)
   { t: 484, p: [-0.8, 1.55, 3.6], look: [0, 1.35, -1.2], fov: 54, move: 0, creep: -0.04 },
 

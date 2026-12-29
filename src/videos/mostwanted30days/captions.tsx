@@ -317,18 +317,18 @@ const ContextOverlays: React.FC<{ frame: number }> = ({ frame }) => {
         style={{
           position: "absolute",
           left: 56,
-          top: "48%",
+          top: "56%",
           background: "rgba(244, 234, 210, 0.96)",
           border: "4px solid #8f1d14",
           borderRadius: 8,
-          padding: "12px 22px",
+          padding: "10px 20px",
           boxShadow: "0 16px 40px rgba(0,0,0,0.65)",
         }}
       >
         <div
           style={{
             fontFamily: UI_FONT,
-            fontSize: 18,
+            fontSize: 16,
             fontWeight: 900,
             letterSpacing: 2,
             color: "#3b2c20",
@@ -339,7 +339,7 @@ const ContextOverlays: React.FC<{ frame: number }> = ({ frame }) => {
         <div
           style={{
             fontFamily: DISPLAY_FONT,
-            fontSize: 52,
+            fontSize: 46,
             fontWeight: 900,
             color: "#b81d1d",
             lineHeight: 1.05,

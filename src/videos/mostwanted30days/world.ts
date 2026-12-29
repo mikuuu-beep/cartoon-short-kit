@@ -1,5 +1,5 @@
 // Mundo 3D modular de "MostWanted30Days" (1920x1080, 30 fps, 15600 frames).
-// Un único árbol Three.js persistente por capítulo: cero remounts costosos.
+// TODAS las CanvasTexture se crean una sola vez en constructor() (cero asignaciones en update()).
 // Iluminación fría/azul cinematográfica legible en exteriores y cálida/ámbar
 // ÚNICAMENTE en el Capítulo 5 (Rosa).
 import * as THREE from "three";
@@ -30,6 +30,103 @@ function makeCanvasTexture(
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   return tex;
+}
+
+/** Micrograno procedural sutil para asfalto, concreto, paredes y madera. */
+function makeNoiseTexture(baseHex: string, variance = 14, repeat = 4): THREE.CanvasTexture {
+  const base = new THREE.Color(baseHex);
+  const r0 = Math.round(base.r * 255);
+  const g0 = Math.round(base.g * 255);
+  const b0 = Math.round(base.b * 255);
+
+  const tex = makeCanvasTexture(128, 128, (ctx, w, h) => {
+    const img = ctx.createImageData(w, h);
+    let seed = (r0 * 73856093) ^ (g0 * 19349663) ^ (b0 * 83492791);
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    for (let i = 0; i < img.data.length; i += 4) {
+      const d = (rand() - 0.5) * 2 * variance;
+      img.data[i] = Math.max(0, Math.min(255, r0 + d));
+      img.data[i + 1] = Math.max(0, Math.min(255, g0 + d));
+      img.data[i + 2] = Math.max(0, Math.min(255, b0 + d));
+      img.data[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+  });
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeat, repeat);
+  return tex;
+}
+
+/** Textura de fachada con cuadrícula de ventanas encendidas y apagadas. */
+function makeBuildingFacadeTexture(
+  baseHex: string,
+  windowLitHex: string,
+  windowWarmHex = "#f2cf94"
+): THREE.CanvasTexture {
+  return makeCanvasTexture(256, 384, (ctx, w, h) => {
+    ctx.fillStyle = baseHex;
+    ctx.fillRect(0, 0, w, h);
+    const cols = 4;
+    const rows = 6;
+    const padX = 20;
+    const padY = 22;
+    const winW = (w - padX * (cols + 1)) / cols;
+    const winH = (h - padY * (rows + 1)) / rows;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const lit = (r * 7 + c * 3) % 3 !== 0;
+        if (lit) {
+          ctx.fillStyle = (r + c) % 4 === 0 ? windowWarmHex : windowLitHex;
+        } else {
+          ctx.fillStyle = "#182130";
+        }
+        ctx.fillRect(
+          padX + c * (winW + padX),
+          padY + r * (winH + padY),
+          winW,
+          winH
+        );
+      }
+    }
+  });
+}
+
+/** Cúpula de cielo nocturno con gradiente y estrellas sutiles. */
+function makeSkyDome(topHex: string, horizonHex: string): THREE.Mesh {
+  const tex = makeCanvasTexture(512, 256, (ctx, w, h) => {
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, topHex);
+    grad.addColorStop(0.55, horizonHex);
+    grad.addColorStop(1, horizonHex);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Estrellas discretas en la mitad superior
+    ctx.fillStyle = "rgba(220, 236, 255, 0.72)";
+    let s = 1337;
+    const rand = () => {
+      s = (s * 1664525 + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+    for (let i = 0; i < 65; i++) {
+      const x = rand() * w;
+      const y = rand() * (h * 0.42);
+      const r = rand() > 0.85 ? 1.8 : 1.0;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(42, 24, 16),
+    new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false })
+  );
+  return dome;
 }
 
 function mkStd(color: string, roughness = 0.85, metalness = 0.08): THREE.MeshStandardMaterial {
@@ -70,21 +167,22 @@ export class MostWantedWorld {
   private policeBlue: THREE.PointLight;
 
   // Props animados
-  private introPhone: THREE.Mesh;
-  private introScreens: THREE.Mesh[] = [];
+  private introPhone: THREE.Group;
   private ch1SignalTubes: THREE.Mesh[] = [];
   private ch1TruckDoorL: THREE.Group;
   private ch1TruckDoorR: THREE.Group;
   private ch1TruckGroup: THREE.Group;
   private ch1TvWall: THREE.Group;
   private ch2CamPivot: THREE.Group;
-  private ch3FogLights: THREE.Mesh[] = [];
   private ch4MapGroup: THREE.Group;
   private ch4RoadGroup: THREE.Group;
   private ch4MapTiles: { mesh: THREE.Mesh; mat: THREE.MeshStandardMaterial; threshold: number }[] = [];
+  private ch4RadarRing: THREE.Mesh;
   private ch5RainDrops: { mesh: THREE.Mesh; baseY: number; speed: number; phase: number }[] = [];
+  private ch5SteamWisps: THREE.Mesh[] = [];
   private ch6ScreenGlow: THREE.PointLight;
   private ch6WindowPane: THREE.Mesh;
+  private ch6BreachBeam: THREE.Mesh;
   private outroDots: { mesh: THREE.Mesh; halo: THREE.Mesh; angle: number; baseR: number }[] = [];
   private alertStar: ToonStar;
 
@@ -141,43 +239,37 @@ export class MostWantedWorld {
       this.root.add(g);
     });
 
-    // Build INTRO
     this.introPhone = this.buildIntro(this.stages.intro);
 
-    // Build CH1
     const ch1Built = this.buildCh1(this.stages.ch1);
     this.ch1TruckDoorL = ch1Built.doorL;
     this.ch1TruckDoorR = ch1Built.doorR;
     this.ch1TruckGroup = ch1Built.truckGroup;
     this.ch1TvWall = ch1Built.tvWall;
 
-    // Build CH2
     this.ch2CamPivot = this.buildCh2(this.stages.ch2);
-
-    // Build CH3
     this.buildCh3(this.stages.ch3);
 
-    // Build CH4
     const ch4Built = this.buildCh4(this.stages.ch4);
     this.ch4MapGroup = ch4Built.mapGroup;
     this.ch4RoadGroup = ch4Built.roadGroup;
+    this.ch4RadarRing = ch4Built.radarRing;
 
-    // Build CH5 (Refugio cálido de Rosa)
     this.buildCh5(this.stages.ch5);
 
-    // Build CH6
     const ch6Built = this.buildCh6(this.stages.ch6);
     this.ch6ScreenGlow = ch6Built.screenGlow;
     this.ch6WindowPane = ch6Built.windowPane;
+    this.ch6BreachBeam = ch6Built.breachBeam;
 
-    // Build OUTRO
     this.buildOutro(this.stages.outro);
   }
 
-  private addGround(parent: THREE.Group, color: string, size = 36) {
+  private addTexturedGround(parent: THREE.Group, color: string, size = 36, repeat = 6) {
+    const tex = makeNoiseTexture(color, 11, repeat);
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(size, size),
-      mkStd(color, 0.92, 0.04)
+      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92, metalness: 0.04 })
     );
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
@@ -185,13 +277,18 @@ export class MostWantedWorld {
   }
 
   // ---------------------------------------------------------------------------
-  // INTRO: calle urbana nocturna azul-fría, farolas, ventanas y pantallas rojas
+  // INTRO: cielo estrellado, charcos brillantes, bolardos, farolas despejadas y celular detallado
   // ---------------------------------------------------------------------------
-  private buildIntro(g: THREE.Group): THREE.Mesh {
-    this.addGround(g, "#222a38");
+  private buildIntro(g: THREE.Group): THREE.Group {
+    g.add(makeSkyDome("#0c1424", "#1d2c42"));
+    this.addTexturedGround(g, "#222a38", 40, 8);
 
-    // Bordillo de acera y marcas viales discontinuas
-    const curb = new THREE.Mesh(new THREE.BoxGeometry(28, 0.14, 4.6), mkStd("#3b4557", 0.88));
+    // Bordillo de acera y marcas viales
+    const curbTex = makeNoiseTexture("#3b4557", 10, 4);
+    const curb = new THREE.Mesh(
+      new THREE.BoxGeometry(28, 0.14, 4.6),
+      new THREE.MeshStandardMaterial({ map: curbTex, roughness: 0.88 })
+    );
     curb.position.set(0, 0.07, -3.5);
     curb.receiveShadow = true;
     g.add(curb);
@@ -204,35 +301,36 @@ export class MostWantedWorld {
       g.add(dash);
     }
 
-    // Textura procedural de ventanas encendidas azuladas/cálidas para edificios
-    const windowGridTex = makeCanvasTexture(256, 384, (ctx, w, h) => {
-      ctx.fillStyle = "#2e3a4f";
-      ctx.fillRect(0, 0, w, h);
-      const cols = 4;
-      const rows = 6;
-      const padX = 20;
-      const padY = 22;
-      const winW = (w - padX * (cols + 1)) / cols;
-      const winH = (h - padY * (rows + 1)) / rows;
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const lit = (r * 7 + c * 3) % 3 !== 0;
-          if (lit) {
-            ctx.fillStyle = (r + c) % 4 === 0 ? "#f2cf94" : "#7cb3eb";
-          } else {
-            ctx.fillStyle = "#1c2536";
-          }
-          ctx.fillRect(
-            padX + c * (winW + padX),
-            padY + r * (winH + padY),
-            winW,
-            winH
-          );
-        }
-      }
+    // 2 charcos oscuros brillantes que reflejan las pantallas
+    const puddleMat = new THREE.MeshStandardMaterial({
+      color: "#1b283b",
+      roughness: 0.12,
+      metalness: 0.65,
     });
+    const p1 = new THREE.Mesh(new THREE.CircleGeometry(0.95, 20), puddleMat);
+    p1.rotation.x = -Math.PI / 2;
+    p1.scale.set(1.4, 0.75, 1);
+    p1.position.set(-1.35, 0.016, 0.65);
+    const p2 = new THREE.Mesh(new THREE.CircleGeometry(0.75, 20), puddleMat);
+    p2.rotation.x = -Math.PI / 2;
+    p2.scale.set(1.3, 0.7, 1);
+    p2.position.set(1.85, 0.016, 0.25);
+    g.add(p1, p2);
+
+    // 2 bolardos y papelera urbana
+    const bollardMat = mkStd("#384354", 0.7, 0.25);
+    for (const bx of [-2.8, 2.9]) {
+      const bol = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.78, 8), bollardMat);
+      bol.position.set(bx, 0.45, -1.4);
+      g.add(bol);
+    }
+    const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.19, 0.72, 8), mkStd("#2a3240", 0.78));
+    bin.position.set(4.1, 0.44, -1.55);
+    g.add(bin);
+
+    // Fachada procedural de edificios con ventanas
     const buildingMat = new THREE.MeshStandardMaterial({
-      map: windowGridTex,
+      map: makeBuildingFacadeTexture("#2e3a4f", "#7cb3eb"),
       roughness: 0.84,
       metalness: 0.08,
     });
@@ -270,16 +368,17 @@ export class MostWantedWorld {
       );
       screen.position.set(x, Math.min(h - 1.2, 2.45), z + 0.92);
       g.add(screen);
-      this.introScreens.push(screen);
     }
 
-    // Siluetas de edificios lejanos al fondo
-    const farMat = mkStd("#1d283b", 0.95);
+    // Siluetas urbanas lejanas en el horizonte
+    const farMat = mkStd("#192336", 0.95);
     const farBuildings: [number, number, number, number][] = [
-      [-9.0, 5.2, -11.5, 3.2],
-      [-2.8, 6.4, -13.0, 3.4],
-      [3.1, 5.8, -12.6, 3.0],
-      [9.2, 4.8, -11.0, 3.4],
+      [-10.5, 5.4, -12.0, 3.2],
+      [-5.6, 4.6, -13.5, 2.8],
+      [-2.2, 6.8, -13.2, 3.4],
+      [2.8, 6.0, -12.6, 3.0],
+      [7.4, 5.2, -13.0, 3.1],
+      [11.2, 4.4, -11.5, 3.0],
     ];
     for (const [x, h, z, w] of farBuildings) {
       const fb = new THREE.Mesh(new THREE.BoxGeometry(w, h, 2.0), farMat);
@@ -287,10 +386,10 @@ export class MostWantedWorld {
       g.add(fb);
     }
 
-    // 2 farolas low-poly con globos tenues
+    // Farolas despejadas hacia los bordes exteriores (sin tapar "ALERTA GLOBAL")
     const lampMat = mkStd("#384457", 0.65, 0.3);
     const globeMat = mkEmissive("#d8e8ff", "#9cc2ff", 1.8, 0.25);
-    for (const lx of [-3.4, 3.5]) {
+    for (const lx of [-6.4, 3.6]) {
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.08, 3.5, 6), lampMat);
       pole.position.set(lx, 1.75, -1.65);
       g.add(pole);
@@ -304,25 +403,49 @@ export class MostWantedWorld {
       g.add(lampLight);
     }
 
-    // Celular flotando cerca de la mano derecha del protagonista
-    const phone = new THREE.Mesh(
-      new THREE.BoxGeometry(0.11, 0.2, 0.025),
-      mkEmissive("#1a0405", "#ff2626", 2.2, 0.3)
-    );
-    phone.position.set(-0.26, 1.18, 0.35);
-    g.add(phone);
+    // Celular detallado: chasis oscuro + cara frontal emisiva roja con líneas de alerta
+    const phoneGroup = new THREE.Group();
+    phoneGroup.position.set(-0.26, 1.18, 0.35);
+    const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.21, 0.022), mkStd("#12151c", 0.5, 0.3));
+    phoneGroup.add(chassis);
 
-    return phone;
+    const phoneScreenTex = makeCanvasTexture(128, 224, (ctx, w, h) => {
+      ctx.fillStyle = "#240305";
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#ff2929";
+      ctx.lineWidth = 8;
+      ctx.strokeRect(8, 8, w - 16, h - 16);
+      ctx.fillStyle = "#ff2929";
+      ctx.fillRect(22, 34, w - 44, 24);
+      ctx.fillStyle = "#ffd6d2";
+      ctx.fillRect(22, 78, w - 44, 10);
+      ctx.fillRect(22, 100, w - 58, 10);
+      ctx.fillStyle = "#ff3b2c";
+      ctx.fillRect(22, 146, w - 44, 34);
+    });
+    const screenFront = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.095, 0.185),
+      new THREE.MeshBasicMaterial({ map: phoneScreenTex })
+    );
+    screenFront.position.set(0, 0, 0.013);
+    phoneGroup.add(screenFront);
+    g.add(phoneGroup);
+
+    return phoneGroup;
   }
 
   // ---------------------------------------------------------------------------
-  // CAP 1: antenas con tubos rojos + camión de reparto completo + muro de TVs
+  // CAP 1: antenas con tubos rojos vibrantes + camión detallado con luz interior + TVs
   // ---------------------------------------------------------------------------
   private buildCh1(g: THREE.Group) {
-    this.addGround(g, "#232b38");
+    g.add(makeSkyDome("#0c1424", "#1b2940"));
+    this.addTexturedGround(g, "#232b38", 40, 8);
 
-    // Carretera con líneas viales
-    const road = new THREE.Mesh(new THREE.PlaneGeometry(24, 6.2), mkStd("#2d3645", 0.92));
+    const roadTex = makeNoiseTexture("#2d3645", 10, 5);
+    const road = new THREE.Mesh(
+      new THREE.PlaneGeometry(24, 6.2),
+      new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.92 })
+    );
     road.rotation.x = -Math.PI / 2;
     road.position.set(0, 0.01, -2.5);
     road.receiveShadow = true;
@@ -336,8 +459,11 @@ export class MostWantedWorld {
       g.add(s);
     }
 
-    // Edificios oscuros azulados en el fondo
-    const bgMat = mkStd("#212c3f", 0.92);
+    // Edificios de fondo con textura de fachada
+    const bgMat = new THREE.MeshStandardMaterial({
+      map: makeBuildingFacadeTexture("#212c3f", "#6ca6de"),
+      roughness: 0.9,
+    });
     const bgList: [number, number, number, number][] = [
       [-8.5, 4.4, -10.5, 3.6],
       [-3.0, 5.2, -11.5, 3.8],
@@ -350,13 +476,13 @@ export class MostWantedWorld {
       g.add(b);
     }
 
-    // Antenas de telecomunicación al fondo con crucetas metálicas
+    // Antenas con crucetas y tubos rojos vibrantes (#ff2929) anclados al celular/mano derecha
     const towerPositions: [number, number][] = [
       [-4.2, -5.5],
       [4.2, -5.2],
       [0.2, -7.2],
     ];
-    const tubeMat = mkEmissive("#ff2e2e", "#ff2626", 2.4, 0.3);
+    const tubeMat = new THREE.MeshBasicMaterial({ color: "#ff2929" });
     for (const [x, z] of towerPositions) {
       const pole = new THREE.Mesh(
         new THREE.CylinderGeometry(0.08, 0.18, 6.2, 6),
@@ -365,7 +491,6 @@ export class MostWantedWorld {
       pole.position.set(x, 3.1, z);
       g.add(pole);
 
-      // Crucetas metálicas
       for (const cy of [2.4, 4.2, 5.5]) {
         const bar = new THREE.Mesh(
           new THREE.BoxGeometry(1.1 - cy * 0.08, 0.09, 0.09),
@@ -377,24 +502,25 @@ export class MostWantedWorld {
 
       const beacon = new THREE.Mesh(
         new THREE.SphereGeometry(0.16, 8, 6),
-        mkEmissive("#ff2929", "#ff2929", 3.0)
+        new THREE.MeshBasicMaterial({ color: "#ff2929" })
       );
       beacon.position.set(x, 6.3, z);
       g.add(beacon);
 
-      // Tubos rojos finos (TubeGeometry) para que las señales sean nítidas en 1080p
       const curve = new THREE.QuadraticBezierCurve3(
-        new THREE.Vector3(-0.2, 1.15, 0.3),
+        new THREE.Vector3(-0.22, 1.16, 0.34),
         new THREE.Vector3(x * 0.45, 4.4, z * 0.45),
         new THREE.Vector3(x, 6.1, z)
       );
-      const tubeGeo = new THREE.TubeGeometry(curve, 24, 0.014, 6, false);
-      const tubeMesh = new THREE.Mesh(tubeGeo, tubeMat);
+      const tubeMesh = new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 24, 0.015, 6, false),
+        tubeMat
+      );
       g.add(tubeMesh);
       this.ch1SignalTubes.push(tubeMesh);
     }
 
-    // Camión de reparto low-poly (cabina delantera + caja sin clipping + puertas animadas)
+    // Camión de reparto low-poly con detalles completos
     const truckGroup = new THREE.Group();
     truckGroup.position.set(0, 0, -2.5);
 
@@ -407,13 +533,20 @@ export class MostWantedWorld {
     cargoBody.receiveShadow = true;
     truckGroup.add(cargoBody);
 
+    // Tira reflectiva lateral
+    const refMat = mkEmissive("#ff9d2e", "#ff771c", 0.65, 0.4);
+    for (const sx of [-1.16, 1.16]) {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.09, 3.2), refMat);
+      strip.position.set(sx, 0.78, -1.7);
+      truckGroup.add(strip);
+    }
+
     // Cabina delantera
     const cab = new THREE.Mesh(new THREE.BoxGeometry(2.05, 1.52, 1.25), mkStd("#ced8e5", 0.72));
     cab.position.set(0, 1.28, -3.95);
     cab.castShadow = true;
     truckGroup.add(cab);
 
-    // Parabrisas azul oscuro
     const windshield = new THREE.Mesh(
       new THREE.PlaneGeometry(1.72, 0.62),
       mkEmissive("#1a2f4d", "#2a4c78", 0.65, 0.2)
@@ -422,10 +555,9 @@ export class MostWantedWorld {
     windshield.rotation.y = Math.PI;
     truckGroup.add(windshield);
 
-    // Parachoques y faros cálidos
-    const bumper = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.22, 0.22), mkStd("#3c4657", 0.6));
-    bumper.position.set(0, 0.54, -4.56);
-    truckGroup.add(bumper);
+    const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.22, 0.22), mkStd("#3c4657", 0.6));
+    frontBumper.position.set(0, 0.54, -4.56);
+    truckGroup.add(frontBumper);
 
     const headlightMat = mkEmissive("#fff2c2", "#ffd57a", 2.6, 0.2);
     for (const hx of [-0.72, 0.72]) {
@@ -434,7 +566,22 @@ export class MostWantedWorld {
       truckGroup.add(lamp);
     }
 
-    // Interior oscuro visible al abrir puertas (sin clipping)
+    // Parachoques trasero, luces de freno rojas y placa blanca
+    const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.2, 0.22), mkStd("#364052", 0.65));
+    rearBumper.position.set(0, 0.48, 0.08);
+    truckGroup.add(rearBumper);
+
+    const brakeMat = mkEmissive("#ff2929", "#ff1f1f", 2.4, 0.25);
+    for (const bx of [-0.88, 0.88]) {
+      const brake = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.05), brakeMat);
+      brake.position.set(bx, 0.48, 0.2);
+      truckGroup.add(brake);
+    }
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.16, 0.04), mkStd("#f2f4f7", 0.6));
+    plate.position.set(0, 0.48, 0.2);
+    truckGroup.add(plate);
+
+    // Interior oscuro + luz fría suave interior para resaltar las 9 cajas de yogur
     const interior = new THREE.Mesh(
       new THREE.BoxGeometry(2.05, 1.75, 0.04),
       mkStd("#1e2938", 0.9)
@@ -442,7 +589,10 @@ export class MostWantedWorld {
     interior.position.set(0, 1.55, 0.02);
     truckGroup.add(interior);
 
-    // Cajas de yogur apiladas (blanco brillante + azul claro)
+    const cargoLight = new THREE.PointLight("#cbe6ff", 1.2, 4, 1.4);
+    cargoLight.position.set(0, 2.25, 0.55);
+    truckGroup.add(cargoLight);
+
     const yogurtTex = makeCanvasTexture(256, 128, (ctx, w, h) => {
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, w, h);
@@ -455,9 +605,9 @@ export class MostWantedWorld {
     });
     const crateMat = new THREE.MeshStandardMaterial({
       map: yogurtTex,
-      roughness: 0.55,
+      roughness: 0.52,
       emissive: "#223b57",
-      emissiveIntensity: 0.18,
+      emissiveIntensity: 0.2,
     });
     for (let row = 0; row < 3; row++) {
       for (let col = -1; col <= 1; col++) {
@@ -467,24 +617,42 @@ export class MostWantedWorld {
       }
     }
 
-    // Puertas traseras articuladas (z = 0.25 para cerrar por delante)
+    // Puertas traseras articuladas con bisagras y manija
     const doorGeo = new THREE.BoxGeometry(1.08, 1.88, 0.08);
     const doorMat = mkStd("#d6dee8", 0.7);
+    const metalMat = mkStd("#3c4657", 0.5, 0.5);
+
     const doorL = new THREE.Group();
     doorL.position.set(-1.1, 1.55, 0.25);
     const doorLMesh = new THREE.Mesh(doorGeo, doorMat);
     doorLMesh.position.set(0.54, 0, 0);
     doorL.add(doorLMesh);
+    for (const hy of [-0.62, 0.62]) {
+      const hinge = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.12), metalMat);
+      hinge.position.set(0.06, hy, 0.02);
+      doorL.add(hinge);
+    }
+    const handleL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.28, 0.08), metalMat);
+    handleL.position.set(0.96, 0, 0.05);
+    doorL.add(handleL);
 
     const doorR = new THREE.Group();
     doorR.position.set(1.1, 1.55, 0.25);
     const doorRMesh = new THREE.Mesh(doorGeo, doorMat);
     doorRMesh.position.set(-0.54, 0, 0);
     doorR.add(doorRMesh);
+    for (const hy of [-0.62, 0.62]) {
+      const hinge = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.12), metalMat);
+      hinge.position.set(-0.06, hy, 0.02);
+      doorR.add(hinge);
+    }
+    const handleR = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.28, 0.08), metalMat);
+    handleR.position.set(-0.96, 0, 0.05);
+    doorR.add(handleR);
 
     truckGroup.add(doorL, doorR);
 
-    // Ruedas y rines gris claro para despegarlas del piso
+    // Ruedas y rines
     const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.28, 10);
     wheelGeo.rotateZ(Math.PI / 2);
     const rimGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.31, 8);
@@ -541,13 +709,17 @@ export class MostWantedWorld {
   }
 
   // ---------------------------------------------------------------------------
-  // CAP 2: acera urbana, cajero rojo con marquesina, pared reflejante y CCTV
+  // CAP 2: ventanales con marcos/crucetas, cajero "CAJERO 24H" detallado y cono CCTV con gradiente
   // ---------------------------------------------------------------------------
   private buildCh2(g: THREE.Group): THREE.Group {
-    this.addGround(g, "#242c3a");
+    g.add(makeSkyDome("#0c1424", "#1b283d"));
+    this.addTexturedGround(g, "#242c3a", 40, 8);
 
-    // Acera diferenciada y paso peatonal
-    const sidewalk = new THREE.Mesh(new THREE.BoxGeometry(18, 0.12, 3.2), mkStd("#3a4354", 0.9));
+    const sidewalkTex = makeNoiseTexture("#3a4354", 10, 4);
+    const sidewalk = new THREE.Mesh(
+      new THREE.BoxGeometry(18, 0.12, 3.2),
+      new THREE.MeshStandardMaterial({ map: sidewalkTex, roughness: 0.9 })
+    );
     sidewalk.position.set(0, 0.06, -0.8);
     sidewalk.receiveShadow = true;
     g.add(sidewalk);
@@ -560,27 +732,45 @@ export class MostWantedWorld {
       g.add(stripe);
     }
 
-    // Pared de fondo más clara con franja superior/zócalo y ventanales oscuros azulados
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(16, 5.2, 1), mkStd("#3a4860", 0.9));
+    // Pared de fondo texturizada
+    const wallTex = makeNoiseTexture("#3a4860", 9, 4);
+    const wall = new THREE.Mesh(
+      new THREE.BoxGeometry(16, 5.2, 1),
+      new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.9 })
+    );
     wall.position.set(0, 2.6, -2.5);
     wall.receiveShadow = true;
     g.add(wall);
 
     const fascia = new THREE.Mesh(new THREE.BoxGeometry(16.2, 0.32, 1.16), mkStd("#263142", 0.8));
     fascia.position.set(0, 4.9, -2.48);
-    g.add(fascia);
     const baseboard = new THREE.Mesh(new THREE.BoxGeometry(16.2, 0.45, 1.12), mkStd("#263142", 0.85));
     baseboard.position.set(0, 0.22, -2.48);
-    g.add(baseboard);
+    g.add(fascia, baseboard);
 
+    // Dos ventanales oscuros con marcos y crucetas interiores
     const winGlassMat = mkEmissive("#16253b", "#294b7a", 0.65, 0.15);
+    const frameMat = mkStd("#1d2636", 0.8);
     for (const wx of [1.1, 4.0]) {
       const wPane = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 1.8), winGlassMat);
       wPane.position.set(wx, 2.3, -1.98);
       g.add(wPane);
+      const top = new THREE.Mesh(new THREE.BoxGeometry(2.22, 0.08, 0.08), frameMat);
+      top.position.set(wx, 3.2, -1.96);
+      const bot = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.1, 0.14), frameMat);
+      bot.position.set(wx, 1.4, -1.94);
+      const left = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.86, 0.08), frameMat);
+      left.position.set(wx - 1.06, 2.3, -1.96);
+      const right = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.86, 0.08), frameMat);
+      right.position.set(wx + 1.06, 2.3, -1.96);
+      const crossH = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.05, 0.06), frameMat);
+      crossH.position.set(wx, 2.3, -1.96);
+      const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.8, 0.06), frameMat);
+      crossV.position.set(wx, 2.3, -1.96);
+      g.add(top, bot, left, right, crossH, crossV);
     }
 
-    // Cajero rojo low-poly con marquesina superior luminosa
+    // Cajero rojo detallado ("CAJERO 24H", teclado inclinado, ranura y dispensador)
     const atmBody = new THREE.Mesh(
       new THREE.BoxGeometry(1.15, 2.15, 0.85),
       mkStd("#343e4f", 0.72)
@@ -589,11 +779,19 @@ export class MostWantedWorld {
     atmBody.castShadow = true;
     g.add(atmBody);
 
+    const signTex = makeCanvasTexture(384, 96, (ctx, w, h) => {
+      ctx.fillStyle = "#b81d18";
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 44px Arial";
+      ctx.textAlign = "center";
+      ctx.fillText("CAJERO 24H", w / 2, 62, w - 32);
+    });
     const atmCanopy = new THREE.Mesh(
-      new THREE.BoxGeometry(1.25, 0.24, 0.98),
-      mkEmissive("#ff4b40", "#ff3b30", 1.75, 0.35)
+      new THREE.BoxGeometry(1.25, 0.28, 0.98),
+      new THREE.MeshBasicMaterial({ map: signTex })
     );
-    atmCanopy.position.set(-1.6, 2.22, -1.6);
+    atmCanopy.position.set(-1.6, 2.24, -1.58);
     g.add(atmCanopy);
 
     const atmTex = makeCanvasTexture(384, 256, (ctx, w, h) => {
@@ -612,10 +810,20 @@ export class MostWantedWorld {
       new THREE.PlaneGeometry(0.86, 0.58),
       new THREE.MeshBasicMaterial({ map: atmTex })
     );
-    atmScreen.position.set(-1.6, 1.48, -1.21);
+    atmScreen.position.set(-1.6, 1.54, -1.21);
     g.add(atmScreen);
 
-    // Papelera urbana / bolardo
+    // Teclado inclinado, ranura de tarjeta y dispensador en relieve
+    const keypad = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.08, 0.26), mkStd("#566275", 0.6));
+    keypad.position.set(-1.74, 1.06, -1.16);
+    keypad.rotation.x = 0.45;
+    const cardSlot = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.06, 0.06), mkStd("#ff3b30", 0.5));
+    cardSlot.position.set(-1.32, 1.12, -1.21);
+    const dispenser = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.12, 0.06), mkStd("#181e29", 0.7));
+    dispenser.position.set(-1.6, 0.86, -1.21);
+    g.add(keypad, cardSlot, dispenser);
+
+    // Papelera urbana
     const bin = new THREE.Mesh(
       new THREE.CylinderGeometry(0.22, 0.18, 0.72, 8),
       mkStd("#2a3240", 0.78)
@@ -624,12 +832,11 @@ export class MostWantedWorld {
     bin.castShadow = true;
     g.add(bin);
 
-    // Luz suave fría cerca de los policías y el cajero
     const streetFill = new THREE.PointLight("#9ec4f5", 1.5, 10, 1.5);
     streetFill.position.set(0.2, 3.0, -0.4);
     g.add(streetFill);
 
-    // Poste y cámara de seguridad con cono de luz limpio barriendo la acera
+    // Cámara de seguridad con cono CCTV usando alphaMap con gradiente vertical suave
     const pole = new THREE.Mesh(
       new THREE.CylinderGeometry(0.06, 0.08, 3.6, 6),
       mkStd("#4c5970", 0.6)
@@ -643,12 +850,24 @@ export class MostWantedWorld {
     camBox.position.set(0, 0, 0.18);
     pivot.add(camBox);
 
+    const coneAlphaTex = makeCanvasTexture(64, 256, (ctx, w, h) => {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, "rgba(255,255,255,0.62)");
+      grad.addColorStop(0.55, "rgba(255,255,255,0.2)");
+      grad.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+    });
+
     const coneGeo = new THREE.ConeGeometry(1.05, 3.2, 16, 1, true);
     coneGeo.translate(0, -1.6, 0);
     const coneMat = new THREE.MeshBasicMaterial({
       color: "#b8dcff",
+      alphaMap: coneAlphaTex,
       transparent: true,
-      opacity: 0.08,
+      opacity: 0.24,
       side: THREE.FrontSide,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
@@ -662,23 +881,33 @@ export class MostWantedWorld {
   }
 
   // ---------------------------------------------------------------------------
-  // CAP 3: noche con niebla, postes en puestos, mercancía, guirnalda y fachadas
+  // CAP 3: cable catenario, toldos a franjas, mercancía variada y siluetas con celulares
   // ---------------------------------------------------------------------------
   private buildCh3(g: THREE.Group) {
-    this.addGround(g, "#1f2736");
+    g.add(makeSkyDome("#101929", "#202f45"));
+    this.addTexturedGround(g, "#1f2736", 40, 8);
 
-    // Fachadas simples al fondo entre la niebla
-    const facadeMat = mkStd("#242f42", 0.94);
+    // Fachadas traseras con ventanas tenues entre la niebla
+    const facadeMat = new THREE.MeshStandardMaterial({
+      map: makeBuildingFacadeTexture("#242f42", "#4d6d94", "#8a7652"),
+      roughness: 0.94,
+    });
     for (let i = -2; i <= 2; i++) {
       const fb = new THREE.Mesh(new THREE.BoxGeometry(3.4, 4.6 + (i % 2) * 0.9, 1.5), facadeMat);
       fb.position.set(i * 3.8, 2.3, -8.5);
       g.add(fb);
     }
 
-    // Puestos del mercado ruidoso con 4 postes y cajas de mercancía
-    const awningColors = ["#8f3333", "#326e8f", "#a37b2c", "#4b5a73"];
+    // Puestos del mercado con toldos a franjas y frutas/bultos variados
+    const awningPairs: [string, string][] = [
+      ["#8f3333", "#c9b8a3"],
+      ["#326e8f", "#c9d4de"],
+      ["#a37b2c", "#d9ccb0"],
+      ["#4b5a73", "#a3b1c2"],
+    ];
     const postMat = mkStd("#495569", 0.78);
-    const crateMat = mkStd("#8a643d", 0.88);
+    const goodsColors = ["#9e4f3e", "#8a6d3b", "#4e7a52", "#786652", "#a88d52"];
+
     for (let i = 0; i < 4; i++) {
       const x = -4.8 + i * 3.2;
       const z = -3.8 - (i % 2) * 1.1;
@@ -686,7 +915,6 @@ export class MostWantedWorld {
       base.position.set(x, 0.5, z);
       g.add(base);
 
-      // 4 postes verticales para que el toldo no flote
       for (const px of [-0.95, 0.95]) {
         for (const pz of [-0.5, 0.5]) {
           const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.4, 0.08), postMat);
@@ -695,26 +923,43 @@ export class MostWantedWorld {
         }
       }
 
+      const [c1, c2] = awningPairs[i];
+      const awningTex = makeCanvasTexture(256, 128, (ctx, w, h) => {
+        for (let sx = 0; sx < w; sx += 32) {
+          ctx.fillStyle = (sx / 32) % 2 === 0 ? c1 : c2;
+          ctx.fillRect(sx, 0, 32, h);
+        }
+      });
       const awning = new THREE.Mesh(
         new THREE.BoxGeometry(2.2, 0.12, 1.4),
-        mkStd(awningColors[i], 0.85)
+        new THREE.MeshStandardMaterial({ map: awningTex, roughness: 0.85 })
       );
       awning.position.set(x, 2.38, z);
       awning.rotation.x = 0.2;
       g.add(awning);
 
-      // Cajas de madera/mercancía sobre el mostrador
+      // Frutas / bultos variados sobre el mostrador
       for (let c = -1; c <= 1; c++) {
-        const box = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.26, 0.34), crateMat);
-        box.position.set(x + c * 0.56, 1.13, z + 0.05);
+        const box = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.24, 0.34), mkStd("#6e4f32", 0.9));
+        box.position.set(x + c * 0.56, 1.12, z + 0.05);
         g.add(box);
+        const mound = new THREE.Mesh(
+          new THREE.SphereGeometry(0.14, 7, 5),
+          mkStd(goodsColors[(i + c + 4) % goodsColors.length], 0.85)
+        );
+        mound.scale.set(1.2, 0.65, 1.0);
+        mound.position.set(x + c * 0.56, 1.26, z + 0.05);
+        g.add(mound);
       }
     }
 
-    // Tira de bombillas tenues cálidas/cian colgando entre puestos
+    // Cable catenario oscuro uniendo las bombillas
+    const bulbPts: THREE.Vector3[] = [];
     for (let b = 0; b < 9; b++) {
       const bx = -4.4 + b * 1.1;
       const by = 2.65 + Math.sin((b / 8) * Math.PI) * -0.22;
+      bulbPts.push(new THREE.Vector3(bx, by + 0.08, -3.5));
+
       const isCyan = b % 2 === 0;
       const bulb = new THREE.Mesh(
         new THREE.SphereGeometry(0.075, 6, 6),
@@ -723,42 +968,86 @@ export class MostWantedWorld {
       bulb.position.set(bx, by, -3.5);
       g.add(bulb);
     }
+    const cableCurve = new THREE.CatmullRomCurve3(bulbPts);
+    const cableMesh = new THREE.Mesh(
+      new THREE.TubeGeometry(cableCurve, 32, 0.015, 5, false),
+      mkStd("#181e29", 0.9)
+    );
+    g.add(cableMesh);
 
-    // Pequeñas luces de celulares de siluetas en la niebla
-    for (let i = 0; i < 10; i++) {
-      const angle = (i / 10) * Math.PI * 1.2 - Math.PI * 0.6;
-      const radius = 3.8 + (i % 3) * 1.2;
-      const glow = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.14, 0.22),
-        mkEmissive("#ffd7c2", "#ff4a3a", 1.8)
-      );
-      glow.position.set(Math.sin(angle) * radius, 1.22, -Math.cos(angle) * radius + 0.5);
-      glow.lookAt(0, 1.22, 0);
-      g.add(glow);
-      this.ch3FogLights.push(glow);
+    // Siluetas oscuras sujetando celulares (cero celulares flotantes aislados)
+    const silMat = mkStd("#141923", 0.95);
+    const phoneMat = mkEmissive("#ffd7c2", "#ff4a3a", 1.8);
+    const phoneSilCoords: [number, number][] = [
+      [-3.5, -2.5],
+      [-2.1, -3.2],
+      [2.0, -3.1],
+      [3.4, -2.3],
+    ];
+    for (const [sx, sz] of phoneSilCoords) {
+      const sil = new THREE.Group();
+      sil.position.set(sx, 0, sz);
+      sil.lookAt(0, 0, 0);
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 1.35, 6), silMat);
+      body.position.y = 0.68;
+      const head = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17, 1), silMat);
+      head.position.y = 1.54;
+      const phone = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.2), phoneMat);
+      phone.position.set(0.14, 1.18, 0.26);
+      sil.add(body, head, phone);
+      g.add(sil);
     }
   }
 
   // ---------------------------------------------------------------------------
-  // CAP 4: mapa 3D de alto contraste + camino rural con pinos y recorte legible
+  // CAP 4: mapa 3D con río/calles y radar animado + camino rural detallado
   // ---------------------------------------------------------------------------
   private buildCh4(g: THREE.Group) {
+    g.add(makeSkyDome("#0b1424", "#18283f"));
+
     const mapGroup = new THREE.Group();
-    const mapBase = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.2, 8.2), mkStd("#1b2738", 0.9));
+    const mapTex = makeCanvasTexture(512, 384, (ctx, w, h) => {
+      ctx.fillStyle = "#182436";
+      ctx.fillRect(0, 0, w, h);
+      // Río sutil curvado
+      ctx.strokeStyle = "#224a70";
+      ctx.lineWidth = 26;
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.72);
+      ctx.bezierCurveTo(w * 0.3, h * 0.45, w * 0.65, h * 0.85, w, h * 0.38);
+      ctx.stroke();
+      // Líneas de calles
+      ctx.strokeStyle = "#2e4666";
+      ctx.lineWidth = 3;
+      for (let x = 0; x <= w; x += 64) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+      for (let y = 0; y <= h; y += 64) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+    });
+    const mapBase = new THREE.Mesh(
+      new THREE.BoxGeometry(10.2, 0.2, 8.2),
+      new THREE.MeshStandardMaterial({ map: mapTex, roughness: 0.88 })
+    );
     mapBase.position.set(0, -0.1, 0);
     mapGroup.add(mapBase);
 
-    const grid = new THREE.GridHelper(9.6, 12, "#2f4e73", "#23364f");
-    grid.position.y = 0.01;
-    mapGroup.add(grid);
-
-    const tileGeo = new THREE.BoxGeometry(1.1, 0.14, 1.1);
+    const tileGeo = new THREE.BoxGeometry(1.08, 0.22, 1.08);
     let idx = 0;
     for (let gx = -3; gx <= 3; gx++) {
       for (let gz = -2; gz <= 2; gz++) {
+        const hScale = 0.6 + ((idx * 13) % 7) * 0.22;
         const mat = mkEmissive("#2f507a", "#4ec3ff", 1.25, 0.45);
         const tile = new THREE.Mesh(tileGeo, mat);
-        tile.position.set(gx * 1.28, 0.07 + ((idx * 7) % 3) * 0.04, gz * 1.28);
+        tile.scale.set(1, hScale, 1);
+        tile.position.set(gx * 1.28, (0.22 * hScale) / 2, gz * 1.28);
         mapGroup.add(tile);
         this.ch4MapTiles.push({
           mesh: tile,
@@ -768,14 +1057,44 @@ export class MostWantedWorld {
         idx++;
       }
     }
+
+    // Anillo de radar animado sobre una de las zonas encendidas
+    const radarRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.65, 0.78, 32),
+      new THREE.MeshBasicMaterial({
+        color: "#6ad1ff",
+        transparent: true,
+        opacity: 0.75,
+        side: THREE.DoubleSide,
+      })
+    );
+    radarRing.rotation.x = -Math.PI / 2;
+    radarRing.position.set(1.28, 0.28, 0);
+    mapGroup.add(radarRing);
     g.add(mapGroup);
 
-    // Camino rural oscuro (suelo verde-grisáceo contrastando con asfalto)
+    // Camino rural oscuro
     const roadGroup = new THREE.Group();
-    this.addGround(roadGroup, "#24332a");
-    const road = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 26), mkStd("#353d4a", 0.94));
+    this.addTexturedGround(roadGroup, "#24332a", 40, 8);
+
+    // Franjas de grava/tierra junto al asfalto
+    const gravelMat = new THREE.MeshStandardMaterial({
+      map: makeNoiseTexture("#3f3a32", 16, 4),
+      roughness: 0.96,
+    });
+    for (const sx of [-2.05, 2.05]) {
+      const shoulder = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 26), gravelMat);
+      shoulder.rotation.x = -Math.PI / 2;
+      shoulder.position.set(sx, 0.008, 0);
+      roadGroup.add(shoulder);
+    }
+
+    const road = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.4, 26),
+      new THREE.MeshStandardMaterial({ map: makeNoiseTexture("#353d4a", 12, 5), roughness: 0.94 })
+    );
     road.rotation.x = -Math.PI / 2;
-    road.position.y = 0.01;
+    road.position.y = 0.012;
     roadGroup.add(road);
 
     const centerLineMat = mkStd("#c5cedb", 0.85);
@@ -786,40 +1105,79 @@ export class MostWantedWorld {
       roadGroup.add(dash);
     }
 
-    // Postes de cerca sin luz + árboles pino low-poly
-    const pineMat = mkStd("#1f3628", 0.92);
-    const trunkMat = mkStd("#3d2d22", 0.92);
-    for (let z = -8; z <= 4; z += 4) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.8, 6), mkStd("#3a4250", 0.9));
-      post.position.set(-2.3, 1.9, z);
-      roadGroup.add(post);
-
-      // Pinos a los lados
-      for (const tx of [-4.2, 4.1]) {
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 1.0, 6), trunkMat);
-        trunk.position.set(tx, 0.5, z - 1.2);
-        roadGroup.add(trunk);
-        const foliage = new THREE.Mesh(new THREE.ConeGeometry(0.95, 2.8, 6), pineMat);
-        foliage.position.set(tx, 2.1, z - 1.2);
-        roadGroup.add(foliage);
-      }
+    // Cerca de madera con alambre en el costado derecho
+    const fenceMat = mkStd("#4f3a2a", 0.92);
+    const wireMat = new THREE.LineBasicMaterial({ color: "#7f8c9c" });
+    const fencePostsX = 2.65;
+    for (let z = -8; z <= 4; z += 2.4) {
+      const fp = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.0, 0.1), fenceMat);
+      fp.position.set(fencePostsX, 0.5, z);
+      roadGroup.add(fp);
+    }
+    for (const wy of [0.4, 0.78]) {
+      const wirePts = [new THREE.Vector3(fencePostsX, wy, -8), new THREE.Vector3(fencePostsX, wy, 4)];
+      roadGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(wirePts), wireMat));
     }
 
-    // Pan, agua y recorte de periódico legible junto a la carretera
-    const bread = new THREE.Mesh(
-      new THREE.BoxGeometry(0.32, 0.16, 0.2),
-      mkStd("#c48f52", 0.92)
-    );
-    bread.position.set(0.55, 0.08, -0.35);
-    roadGroup.add(bread);
+    // Postes, arbustos/rocas y pinos de 3 conos apilados
+    const pineMat = mkStd("#1f3628", 0.92);
+    const trunkMat = mkStd("#3d2d22", 0.92);
+    const rockMat = mkStd("#4b5361", 0.92);
+    for (let z = -8; z <= 4; z += 4) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.8, 6), mkStd("#3a4250", 0.9));
+      post.position.set(-2.4, 1.9, z);
+      roadGroup.add(post);
 
-    const water = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.07, 0.07, 0.26, 8),
-      new THREE.MeshStandardMaterial({ color: "#7cc8ff", transparent: true, opacity: 0.78, roughness: 0.2 })
-    );
-    water.position.set(0.9, 0.13, -0.3);
-    roadGroup.add(water);
+      for (const tx of [-4.4, 4.3]) {
+        const scale = 0.85 + (Math.abs(z + tx) % 3) * 0.18;
+        const pine = new THREE.Group();
+        pine.position.set(tx, 0, z - 1.2);
+        pine.scale.setScalar(scale);
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.9, 6), trunkMat);
+        trunk.position.y = 0.45;
+        const c1 = new THREE.Mesh(new THREE.ConeGeometry(1.1, 1.4, 6), pineMat);
+        c1.position.y = 1.45;
+        const c2 = new THREE.Mesh(new THREE.ConeGeometry(0.84, 1.25, 6), pineMat);
+        c2.position.y = 2.25;
+        const c3 = new THREE.Mesh(new THREE.ConeGeometry(0.56, 1.05, 6), pineMat);
+        c3.position.y = 2.95;
+        pine.add(trunk, c1, c2, c3);
+        roadGroup.add(pine);
+      }
 
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), rockMat);
+      rock.scale.set(1.2, 0.65, 1.0);
+      rock.position.set(-2.85, 0.1, z + 1.5);
+      roadGroup.add(rock);
+    }
+
+    // Pan barra ovalada suave
+    const breadGroup = new THREE.Group();
+    breadGroup.position.set(0.55, 0.08, -0.35);
+    const breadMat = mkStd("#c48f52", 0.9);
+    const bBody = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.24, 10), breadMat);
+    bBody.rotation.z = Math.PI / 2;
+    const bEndL = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), breadMat);
+    bEndL.position.x = -0.12;
+    const bEndR = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), breadMat);
+    bEndR.position.x = 0.12;
+    breadGroup.add(bBody, bEndL, bEndR);
+    roadGroup.add(breadGroup);
+
+    // Botella de agua translúcida con tapa blanca y banda de etiqueta
+    const bottleGroup = new THREE.Group();
+    bottleGroup.position.set(0.92, 0.13, -0.3);
+    const bottleBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.068, 0.068, 0.24, 10),
+      new THREE.MeshStandardMaterial({ color: "#7cc8ff", transparent: true, opacity: 0.72, roughness: 0.2 })
+    );
+    const labelBand = new THREE.Mesh(new THREE.CylinderGeometry(0.071, 0.071, 0.08, 10), mkStd("#2f7dc4", 0.6));
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.034, 0.045, 8), mkStd("#f2f5f9", 0.5));
+    cap.position.y = 0.14;
+    bottleGroup.add(bottleBody, labelBand, cap);
+    roadGroup.add(bottleGroup);
+
+    // Recorte de periódico legible junto a la carretera
     const clipTex = makeCanvasTexture(256, 192, (ctx, w, h) => {
       ctx.fillStyle = "#e8dfc8";
       ctx.fillRect(0, 0, w, h);
@@ -829,7 +1187,6 @@ export class MostWantedWorld {
       ctx.font = "900 18px Arial";
       ctx.textAlign = "center";
       ctx.fillText("SE BUSCA", w / 2, 34, w - 40);
-      // Miniretrato
       ctx.fillStyle = "#5c5349";
       ctx.fillRect(18, 54, 70, 90);
       ctx.fillStyle = "#26201a";
@@ -837,7 +1194,6 @@ export class MostWantedWorld {
       ctx.arc(53, 86, 20, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillRect(31, 108, 44, 28);
-      // Líneas de texto
       ctx.fillStyle = "#3a322b";
       for (let ly = 64; ly <= 136; ly += 18) {
         ctx.fillRect(102, ly, 134, 8);
@@ -859,14 +1215,13 @@ export class MostWantedWorld {
     roadGroup.visible = false;
     g.add(roadGroup);
 
-    return { mapGroup, roadGroup };
+    return { mapGroup, roadGroup, radarRing };
   }
 
   // ---------------------------------------------------------------------------
-  // CAP 5: refugio CÁLIDO de Rosa (madera, estantería, alfombra, lluvia fina)
+  // CAP 5: refugio CÁLIDO de Rosa (único cálido/ámbar del video)
   // ---------------------------------------------------------------------------
   private buildCh5(g: THREE.Group) {
-    // Textura de tablones de madera para el piso
     const plankTex = makeCanvasTexture(512, 512, (ctx, w, h) => {
       ctx.fillStyle = "#4d311d";
       ctx.fillRect(0, 0, w, h);
@@ -889,75 +1244,121 @@ export class MostWantedWorld {
     floor.receiveShadow = true;
     g.add(floor);
 
-    // Alfombra pequeña cálida bajo el protagonista
     const rug = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.6), mkStd("#8a412d", 0.96));
     rug.rotation.x = -Math.PI / 2;
     rug.position.set(-0.9, 0.012, 0.15);
     g.add(rug);
 
-    // Paredes cálidas de madera/crema
-    const backWall = new THREE.Mesh(new THREE.BoxGeometry(10, 4.4, 0.3), mkStd("#6d4628", 0.92));
+    // Pared cálida con textura y zócalo oscuro
+    const backWall = new THREE.Mesh(
+      new THREE.BoxGeometry(10, 4.4, 0.3),
+      new THREE.MeshStandardMaterial({ map: makeNoiseTexture("#6d4628", 8, 3), roughness: 0.92 })
+    );
     backWall.position.set(0, 2.2, -2.6);
     backWall.receiveShadow = true;
     g.add(backWall);
 
-    // Estantería detrás de Rosa con frascos/cajas de colores apagados
+    const baseboard = new THREE.Mesh(new THREE.BoxGeometry(10, 0.2, 0.1), mkStd("#382213", 0.9));
+    baseboard.position.set(0, 0.1, -2.42);
+    g.add(baseboard);
+
+    // Estantería con ménsulas de madera y botellas/frascos cilíndricos con tapas metálicas
     const shelfUnit = new THREE.Group();
     shelfUnit.position.set(-0.1, 0, -2.35);
     const jarColors = ["#a66f46", "#5f7a68", "#8c544b", "#b89c6a", "#5c6878"];
+    const capMat = mkStd("#9aa4b2", 0.45, 0.65);
     for (const sy of [1.15, 1.72, 2.28]) {
       const board = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.07, 0.34), mkStd("#472b17", 0.9));
       board.position.set(0, sy, 0);
       shelfUnit.add(board);
+
+      for (const mx of [-0.72, 0.72]) {
+        const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.18, 0.22), mkStd("#361f10", 0.9));
+        bracket.position.set(mx, sy - 0.1, -0.04);
+        shelfUnit.add(bracket);
+      }
+
       for (let j = -2; j <= 2; j++) {
+        const jh = 0.24 + ((j + 3) % 3) * 0.07;
+        const jr = 0.075 + ((j + 2) % 2) * 0.02;
         const jar = new THREE.Mesh(
-          new THREE.BoxGeometry(0.2, 0.28 + ((j + 3) % 2) * 0.08, 0.18),
-          mkStd(jarColors[(j + 2 + Math.floor(sy * 3)) % jarColors.length], 0.8)
+          new THREE.CylinderGeometry(jr, jr, jh, 8),
+          mkStd(jarColors[(j + 2 + Math.floor(sy * 3)) % jarColors.length], 0.72)
         );
-        jar.position.set(j * 0.34, sy + 0.18, 0.02);
+        jar.position.set(j * 0.34, sy + 0.035 + jh / 2, 0.02);
         shelfUnit.add(jar);
+        const lid = new THREE.Mesh(new THREE.CylinderGeometry(jr * 0.85, jr * 0.85, 0.04, 8), capMat);
+        lid.position.set(j * 0.34, sy + 0.055 + jh, 0.02);
+        shelfUnit.add(lid);
       }
     }
     g.add(shelfUnit);
 
-    // Mostrador de madera de Rosa
-    const counter = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.02, 0.9), mkStd("#8b5a34", 0.85));
-    counter.position.set(0, 0.51, -1.1);
+    // Mostrador de madera con borde sobresaliente
+    const counter = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.96, 0.84), mkStd("#8b5a34", 0.85));
+    counter.position.set(0, 0.48, -1.1);
     counter.castShadow = true;
     counter.receiveShadow = true;
-    g.add(counter);
+    const counterTop = new THREE.Mesh(new THREE.BoxGeometry(4.56, 0.08, 0.98), mkStd("#a16b40", 0.78));
+    counterTop.position.set(0, 0.99, -1.1);
+    counterTop.castShadow = true;
+    g.add(counter, counterTop);
 
-    // Taza/tazón sobre el mostrador
-    const mug = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.08, 0.07, 0.14, 10),
-      mkStd("#d8c8b0", 0.65)
-    );
-    mug.position.set(0.08, 1.09, -0.92);
-    g.add(mug);
+    // Taza con asa y ligero vapor
+    const mugGroup = new THREE.Group();
+    mugGroup.position.set(0.08, 1.1, -0.92);
+    const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.14, 10), mkStd("#d8c8b0", 0.65));
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.012, 6, 12), mkStd("#d8c8b0", 0.65));
+    handle.position.set(0.08, 0, 0);
+    mugGroup.add(mug, handle);
+    g.add(mugGroup);
 
-    // Cable, pantalla y bombilla cálida colgante (sin flotar)
+    const steamMat = new THREE.MeshBasicMaterial({ color: "#fff4e0", transparent: true, opacity: 0.25, depthWrite: false });
+    for (let s = 0; s < 3; s++) {
+      const wisp = new THREE.Mesh(new THREE.SphereGeometry(0.035 + s * 0.012, 6, 6), steamMat);
+      wisp.position.set(0.08, 1.24 + s * 0.08, -0.92);
+      g.add(wisp);
+      this.ch5SteamWisps.push(wisp);
+    }
+
+    // Pequeña cesta/caja de pan sobre el mostrador
+    const basket = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.14, 0.34), mkStd("#6e4928", 0.9));
+    basket.position.set(-1.55, 1.09, -1.06);
+    const loaf = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), mkStd("#c48f52", 0.9));
+    loaf.scale.set(1.4, 0.65, 0.9);
+    loaf.position.set(-1.55, 1.16, -1.06);
+    g.add(basket, loaf);
+
+    // Cable, pantalla, bombilla y cono cálido translúcido muy suave
     const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.25, 6), mkStd("#261c14", 0.9));
     cord.position.set(0, 3.75, -0.6);
-    g.add(cord);
-
     const shade = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.26, 12, 1, true), mkStd("#3b281c", 0.8));
     shade.position.set(0, 3.16, -0.6);
-    g.add(shade);
-
     const bulb = new THREE.Mesh(
       new THREE.SphereGeometry(0.13, 10, 8),
       mkEmissive("#ffe8b0", "#ffbb55", 3.4, 0.2)
     );
     bulb.position.set(0, 3.06, -0.6);
-    g.add(bulb);
+    const warmCone = new THREE.Mesh(
+      new THREE.ConeGeometry(1.45, 2.2, 16, 1, true),
+      new THREE.MeshBasicMaterial({
+        color: "#ffbe6b",
+        transparent: true,
+        opacity: 0.045,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    warmCone.position.set(0, 1.98, -0.6);
+    g.add(cord, shade, bulb, warmCone);
 
     // Teléfono viejo en el mostrador
     const phoneBase = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.26), mkStd("#26211e", 0.65));
-    phoneBase.position.set(0.85, 1.09, -1.02);
-    g.add(phoneBase);
+    phoneBase.position.set(0.85, 1.1, -1.02);
     const handset = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.07, 0.09), mkStd("#1d1917", 0.55));
-    handset.position.set(0.85, 1.19, -1.02);
-    g.add(handset);
+    handset.position.set(0.85, 1.2, -1.02);
+    g.add(phoneBase, handset);
 
     // Periódico "$100M" sobre el mostrador
     const paperTex = makeCanvasTexture(384, 256, (ctx, w, h) => {
@@ -981,10 +1382,10 @@ export class MostWantedWorld {
       new THREE.MeshBasicMaterial({ map: paperTex })
     );
     paper.rotation.x = -Math.PI / 2;
-    paper.position.set(-0.65, 1.03, -1.05);
+    paper.position.set(-0.65, 1.036, -1.05);
     g.add(paper);
 
-    // Calendario en la pared marcando "Faltan 4 días"
+    // Calendario movido ligeramente a la derecha/arriba para no rozar la cabeza de Rosa
     const calTex = makeCanvasTexture(384, 384, (ctx, w, h) => {
       ctx.fillStyle = "#f8f0df";
       ctx.fillRect(0, 0, w, h);
@@ -1005,16 +1406,23 @@ export class MostWantedWorld {
       new THREE.PlaneGeometry(0.85, 0.85),
       new THREE.MeshBasicMaterial({ map: calTex })
     );
-    cal.position.set(1.25, 1.95, -2.42);
+    cal.position.set(1.52, 2.08, -2.42);
     g.add(cal);
 
-    // Ventana con marco y cruceta oscura + lluvia fina inclinada
+    // Ventana con silueta nocturna exterior sutil, marco/cruceta y lluvia fina
     const winPane = new THREE.Mesh(
       new THREE.PlaneGeometry(2.2, 1.6),
       mkEmissive("#1a2b3d", "#243b55", 0.9, 0.2)
     );
     winPane.position.set(-2.1, 2.05, -2.42);
     g.add(winPane);
+
+    const nightSil = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.62, 0.95),
+      new THREE.MeshBasicMaterial({ color: "#0f1924", transparent: true, opacity: 0.65 })
+    );
+    nightSil.position.set(-2.55, 1.72, -2.4);
+    g.add(nightSil);
 
     const frameMat = mkStd("#2c1d12", 0.85);
     const barTop = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.08, 0.08), frameMat);
@@ -1031,7 +1439,6 @@ export class MostWantedWorld {
     crossV.position.set(-2.1, 2.05, -2.36);
     g.add(barTop, barBot, barL, barR, crossH, crossV);
 
-    // 28 gotas más delgadas en posiciones pseudoaleatorias y ligeramente inclinadas
     const dropGeo = new THREE.BoxGeometry(0.01, 0.16, 0.01);
     const dropMat = new THREE.MeshBasicMaterial({ color: "#b6dcff", transparent: true, opacity: 0.7 });
     for (let i = 0; i < 28; i++) {
@@ -1051,16 +1458,19 @@ export class MostWantedWorld {
   }
 
   // ---------------------------------------------------------------------------
-  // CAP 6: habitación real con paredes laterales, laptop 2 piezas y ventana detallada
+  // CAP 6: calendario cuadrícula 1-30 real, cortinas, haz policial, silla, reloj y teléfono
   // ---------------------------------------------------------------------------
   private buildCh6(g: THREE.Group) {
-    this.addGround(g, "#161d29", 18);
+    this.addTexturedGround(g, "#161d29", 18, 4);
 
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(10, 4.4, 0.3), mkStd("#29354a", 0.92));
+    const wallTex = makeNoiseTexture("#29354a", 7, 3);
+    const wall = new THREE.Mesh(
+      new THREE.BoxGeometry(10, 4.4, 0.3),
+      new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.92 })
+    );
     wall.position.set(0, 2.2, -2.2);
     g.add(wall);
 
-    // Paredes laterales y zócalo inferior
     const sideWallMat = mkStd("#232d40", 0.94);
     const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, 4.4, 8.2), sideWallMat);
     leftWall.position.set(-4.85, 2.2, 1.8);
@@ -1068,9 +1478,19 @@ export class MostWantedWorld {
     rightWall.position.set(4.85, 2.2, 1.8);
     const baseboard = new THREE.Mesh(new THREE.BoxGeometry(10, 0.22, 0.12), mkStd("#1c2433", 0.9));
     baseboard.position.set(0, 0.11, -2.02);
-    g.add(leftWall, rightWall, baseboard);
+    const molding = new THREE.Mesh(new THREE.BoxGeometry(10, 0.16, 0.12), mkStd("#1c2433", 0.9));
+    molding.position.set(0, 4.28, -2.02);
+    g.add(leftWall, rightWall, baseboard, molding);
 
-    // Mesita/repisa con libros al costado derecho
+    // Reloj de pared discreto
+    const clock = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.05, 16), mkStd("#d5dde8", 0.7));
+    clock.rotation.x = Math.PI / 2;
+    clock.position.set(0.1, 2.65, -2.02);
+    const clockRim = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.025, 8, 20), mkStd("#18202c", 0.6));
+    clockRim.position.set(0.1, 2.65, -2.0);
+    g.add(clock, clockRim);
+
+    // Mesita/repisa con libros
     const sideTable = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.65, 0.6), mkStd("#1f2838", 0.9));
     sideTable.position.set(2.5, 0.325, -1.65);
     g.add(sideTable);
@@ -1082,10 +1502,31 @@ export class MostWantedWorld {
       g.add(book);
     }
 
-    // Mesa y laptop de 2 piezas (base teclado + tapa inclinada mirando hacia -Z)
+    // Silla simple detrás del protagonista
+    const chairMat = mkStd("#1f2633", 0.88);
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.07, 0.48), chairMat);
+    seat.position.set(0, 0.46, -0.45);
+    const backrest = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.56, 0.06), chairMat);
+    backrest.position.set(0, 0.76, -0.68);
+    g.add(seat, backrest);
+    for (const lx of [-0.21, 0.21]) {
+      for (const lz of [-0.26, -0.64]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.46, 0.05), chairMat);
+        leg.position.set(lx, 0.23, lz);
+        g.add(leg);
+      }
+    }
+
+    // Escritorio, laptop 2 piezas y teléfono viejo oscuro en la esquina
     const desk = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.76, 0.7), mkStd("#222b3b", 0.9));
     desk.position.set(0, 0.38, 0.9);
     g.add(desk);
+
+    const oldPhone = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.11, 0.2), mkStd("#141922", 0.7));
+    oldPhone.position.set(0.62, 0.82, 0.86);
+    const oldHandset = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.05, 0.07), mkStd("#10141c", 0.6));
+    oldHandset.position.set(0.62, 0.9, 0.86);
+    g.add(oldPhone, oldHandset);
 
     const laptopGroup = new THREE.Group();
     laptopGroup.position.set(0, 0.77, 0.85);
@@ -1094,7 +1535,7 @@ export class MostWantedWorld {
 
     const lidPivot = new THREE.Group();
     lidPivot.position.set(0, 0.015, 0.17);
-    lidPivot.rotation.x = 0.22; // ligeramente inclinada
+    lidPivot.rotation.x = 0.22;
     const lidBack = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.36, 0.025), mkStd("#2b3548", 0.65));
     lidBack.position.set(0, 0.18, 0);
     lidPivot.add(lidBack);
@@ -1104,7 +1545,7 @@ export class MostWantedWorld {
       mkEmissive("#c7dfff", "#4b8cff", 2.2, 0.2)
     );
     screenFace.position.set(0, 0.18, -0.015);
-    screenFace.rotation.y = Math.PI; // mirando hacia -Z (al protagonista)
+    screenFace.rotation.y = Math.PI;
     lidPivot.add(screenFace);
 
     laptopGroup.add(lidPivot);
@@ -1114,33 +1555,62 @@ export class MostWantedWorld {
     screenGlow.position.set(0, 1.15, 0.55);
     g.add(screenGlow);
 
-    // Calendario con el día 30 encerrado en círculo rojo
+    // Calendario con cuadrícula real del 1 al 30 (1-29 tachados, 30 en círculo rojo)
     const calTex = makeCanvasTexture(384, 384, (ctx, w, h) => {
-      ctx.fillStyle = "#1d2430";
-      ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = "#c0392b";
-      ctx.fillRect(0, 0, w, 66);
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "900 30px Arial";
-      ctx.textAlign = "center";
-      ctx.fillText("CALENDARIO", w / 2, 44, w - 36);
       ctx.fillStyle = "#e8edf5";
-      ctx.font = "900 120px Arial";
-      ctx.fillText("30", w / 2, 245, w - 80);
-      ctx.strokeStyle = "#ff3b2c";
-      ctx.lineWidth = 14;
-      ctx.beginPath();
-      ctx.arc(w / 2, 206, 98, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#b82424";
+      ctx.fillRect(0, 0, w, 62);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 28px Arial";
+      ctx.textAlign = "center";
+      ctx.fillText("DÍA 30 · CALENDARIO", w / 2, 41, w - 32);
+
+      const cols = 6;
+      const rows = 5;
+      const cellW = (w - 36) / cols;
+      const cellH = (h - 90) / rows;
+      ctx.font = "700 22px Arial";
+      for (let d = 1; d <= 30; d++) {
+        const idx = d - 1;
+        const c = idx % cols;
+        const r = Math.floor(idx / cols);
+        const cx = 18 + c * cellW;
+        const cy = 74 + r * cellH;
+
+        ctx.strokeStyle = "#bcc5d4";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(cx, cy, cellW, cellH);
+
+        ctx.fillStyle = d === 30 ? "#c02626" : "#2e3747";
+        ctx.fillText(String(d), cx + cellW / 2, cy + cellH / 2 + 8, cellW - 8);
+
+        if (d < 30) {
+          ctx.strokeStyle = "rgba(40, 48, 64, 0.55)";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(cx + 8, cy + 8);
+          ctx.lineTo(cx + cellW - 8, cy + cellH - 8);
+          ctx.moveTo(cx + cellW - 8, cy + 8);
+          ctx.lineTo(cx + 8, cy + cellH - 8);
+          ctx.stroke();
+        } else {
+          ctx.strokeStyle = "#ff2424";
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.arc(cx + cellW / 2, cy + cellH / 2, Math.min(cellW, cellH) * 0.42, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
     });
     const cal = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.82, 0.82),
+      new THREE.PlaneGeometry(0.86, 0.86),
       new THREE.MeshBasicMaterial({ map: calTex })
     );
     cal.position.set(1.2, 1.58, -1.98);
     g.add(cal);
 
-    // Ventana con marco, cruceta interior y alféizar delante de windowPane
+    // Ventana con cortinas laterales, marco, cruceta y alféizar
     const windowPane = new THREE.Mesh(
       new THREE.PlaneGeometry(2.4, 1.5),
       mkEmissive("#0d1522", "#16263d", 0.6, 0.25)
@@ -1163,27 +1633,49 @@ export class MostWantedWorld {
     wCrossV.position.set(-1.3, 1.85, -1.94);
     g.add(wTop, wSill, wLeft, wRight, wCrossH, wCrossV);
 
-    return { screenGlow, windowPane };
+    const curtainMat = mkStd("#1d2636", 0.96);
+    const curtL = new THREE.Mesh(new THREE.BoxGeometry(0.36, 1.95, 0.14), curtainMat);
+    curtL.position.set(-2.68, 1.85, -1.9);
+    const curtR = new THREE.Mesh(new THREE.BoxGeometry(0.36, 1.95, 0.14), curtainMat);
+    curtR.position.set(0.08, 1.85, -1.9);
+    g.add(curtL, curtR);
+
+    // Haz translúcido rojo/azul proyectado sobre el suelo durante el breach policial
+    const breachBeam = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.6, 3.2),
+      new THREE.MeshBasicMaterial({
+        color: "#e61919",
+        transparent: true,
+        opacity: 0.22,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    breachBeam.rotation.x = -Math.PI / 2;
+    breachBeam.position.set(-1.25, 0.025, -0.35);
+    breachBeam.visible = false;
+    g.add(breachBeam);
+
+    return { screenGlow, windowPane, breachBeam };
   }
 
   // ---------------------------------------------------------------------------
-  // CIERRE: radar táctico con 2 anillos concéntricos y halos bajo puntos rojos
+  // CIERRE: radar táctico con suelo texturizado, anillos concéntricos y halos
   // ---------------------------------------------------------------------------
   private buildOutro(g: THREE.Group) {
-    this.addGround(g, "#182030", 42);
+    this.addTexturedGround(g, "#182030", 42, 8);
     const grid = new THREE.GridHelper(32, 24, "#4d1f26", "#2a3548");
     grid.position.y = 0.02;
     g.add(grid);
 
-    // 2 anillos concéntricos de radar alrededor del actor
     const ringMat = new THREE.MeshBasicMaterial({
       color: "#ff3b32",
       transparent: true,
-      opacity: 0.35,
+      opacity: 0.42,
       side: THREE.DoubleSide,
     });
     for (const r of [2.6, 5.2]) {
-      const ring = new THREE.Mesh(new THREE.RingGeometry(r - 0.06, r + 0.06, 64), ringMat);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(r - 0.07, r + 0.07, 64), ringMat);
       ring.rotation.x = -Math.PI / 2;
       ring.position.y = 0.03;
       g.add(ring);
@@ -1191,11 +1683,11 @@ export class MostWantedWorld {
 
     const dotGeo = new THREE.SphereGeometry(0.18, 10, 8);
     const dotMat = new THREE.MeshBasicMaterial({ color: "#ff2d2d" });
-    const haloGeo = new THREE.CircleGeometry(0.46, 20);
+    const haloGeo = new THREE.CircleGeometry(0.5, 20);
     const haloMat = new THREE.MeshBasicMaterial({
       color: "#ff2d2d",
       transparent: true,
-      opacity: 0.28,
+      opacity: 0.34,
       depthWrite: false,
     });
 
@@ -1216,7 +1708,7 @@ export class MostWantedWorld {
   }
 
   // ---------------------------------------------------------------------------
-  // Update por frame
+  // Update por frame (cero asignaciones de CanvasTexture)
   // ---------------------------------------------------------------------------
   update(frame: number, cam: THREE.PerspectiveCamera, scene: THREE.Scene) {
     const phase = phaseAt(frame);
@@ -1226,14 +1718,10 @@ export class MostWantedWorld {
       this.stages[id].visible = id === phase.id;
     });
 
-    // Reset de luces policiales
     this.policeRed.intensity = 0;
     this.policeBlue.intensity = 0;
     this.alertStar.show(0, new THREE.Vector3(0, 1.5, 0), 1, cam);
 
-    // ------------------------------------------------------------------
-    // Iluminación por capítulo (CÁLIDA/ÁMBAR solo en Ch5 de Rosa)
-    // ------------------------------------------------------------------
     if (phase.id === "ch5") {
       scene.background = new THREE.Color("#2b190d");
       scene.fog = new THREE.FogExp2("#3b2312", 0.045);
@@ -1280,7 +1768,6 @@ export class MostWantedWorld {
       this.fillPoint.intensity = 1.1;
       this.fillPoint.position.set(0, 2.6, 0);
     } else {
-      // Noche/penumbra azul-fría cinematográfica en exteriores (Intro, Ch1, Ch2, Ch3, Ch4)
       scene.background = new THREE.Color(phase.id === "ch3" ? "#1a2638" : "#141e2e");
       scene.fog = new THREE.FogExp2(
         phase.id === "ch3" ? "#223147" : "#182436",
@@ -1293,18 +1780,20 @@ export class MostWantedWorld {
       this.hemi.intensity = 0.85;
       this.keyLight.color.set("#cce0ff");
       this.keyLight.intensity = 1.45;
-      this.rimLight.color.set("#ff473d");
-      this.rimLight.intensity = 0.75;
+      if (phase.id === "ch4") {
+        // Rim frío para que losetas apagadas sean gris-pizarra limpias
+        this.rimLight.color.set("#4ea4ff");
+        this.rimLight.intensity = 0.45;
+      } else {
+        this.rimLight.color.set("#ff473d");
+        this.rimLight.intensity = 0.75;
+      }
       this.fillPoint.color.set("#6fa8ff");
       this.fillPoint.intensity = phase.id === "ch4" ? 1.05 : 0.85;
       this.fillPoint.position.set(0, 2.2, 1.5);
     }
 
-    // ------------------------------------------------------------------
-    // Animaciones por capítulo
-    // ------------------------------------------------------------------
     if (phase.id === "intro") {
-      // Celular vibrando en rojo (pulso moderado para no teñir el suelo a marrón)
       const buzz = Math.sin(frame * 2.1) * 0.018;
       this.introPhone.position.set(-0.26 + buzz, 1.18 + Math.cos(frame * 1.7) * 0.01, 0.35);
       const pulse = 0.5 + 0.5 * Math.sin(t * 7);
@@ -1320,29 +1809,17 @@ export class MostWantedWorld {
       this.ch1TruckGroup.visible = !showTv;
       this.ch1TvWall.visible = showTv;
 
-      // Tubos rojos pulsando hacia las antenas
-      const sigPulse = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(t * 8));
-      this.ch1SignalTubes.forEach((tube, i) => {
+      this.ch1SignalTubes.forEach((tube) => {
         tube.visible = !showTv && frame < CH1_TRUCK_OPEN_FROM;
-        (tube.material as THREE.MeshStandardMaterial).emissiveIntensity =
-          i % 2 === 0 ? sigPulse * 2.8 : (1.1 - sigPulse * 0.4) * 2.4;
       });
 
-      // Apertura de puertas traseras del camión de reparto
       const openU = ramp(frame, CH1_TRUCK_OPEN_FROM, CH1_TRUCK_OPEN_TO);
       this.ch1TruckDoorL.rotation.y = -openU * Math.PI * 0.68;
       this.ch1TruckDoorR.rotation.y = openU * Math.PI * 0.68;
     }
 
     if (phase.id === "ch2") {
-      // Cámara de seguridad barriendo la acera
       this.ch2CamPivot.rotation.y = Math.sin(t * 0.9) * 0.58;
-    }
-
-    if (phase.id === "ch3") {
-      this.ch3FogLights.forEach((m, i) => {
-        m.position.y = 1.2 + Math.sin(t * 2 + i) * 0.04;
-      });
     }
 
     if (phase.id === "ch4") {
@@ -1355,39 +1832,51 @@ export class MostWantedWorld {
         this.ch4MapTiles.forEach((tile) => {
           const off = u >= tile.threshold;
           tile.mat.emissiveIntensity = off ? 0.03 : 1.25;
-          tile.mat.color.set(off ? "#18212e" : "#2f507a");
+          tile.mat.color.set(off ? "#232c3b" : "#2f507a");
         });
+        const radarScale = 0.8 + ((t * 0.9) % 1.4);
+        this.ch4RadarRing.scale.setScalar(radarScale);
+        (this.ch4RadarRing.material as THREE.MeshBasicMaterial).opacity = Math.max(
+          0,
+          0.75 - ((t * 0.9) % 1.4) * 0.5
+        );
       }
     }
 
     if (phase.id === "ch5") {
-      // Lluvia fina pseudoaleatoria afuera de la ventana cálida de Rosa
       this.ch5RainDrops.forEach((d) => {
         const fall = (t * d.speed + d.phase + d.baseY) % 1.48;
         d.mesh.position.y = 2.78 - fall;
       });
+      this.ch5SteamWisps.forEach((wisp, i) => {
+        const cycle = (t * 0.8 + i * 0.33) % 1;
+        wisp.position.y = 1.22 + cycle * 0.32;
+        wisp.position.x = 0.08 + Math.sin(t * 2 + i) * 0.025;
+      });
     }
 
     if (phase.id === "ch6") {
-      // Pantalla iluminando la cara del actor
       this.ch6ScreenGlow.intensity = 1.8 + Math.sin(t * 5) * 0.2;
 
-      // Tras los 2 segundos de silencio: luces rojas profundas y azules en la ventana
       const paneMat = this.ch6WindowPane.material as THREE.MeshStandardMaterial;
+      const beamMat = this.ch6BreachBeam.material as THREE.MeshBasicMaterial;
       if (frame >= CH6_BREACH_FRAME) {
         const flashRed = Math.floor((frame - CH6_BREACH_FRAME) / 5) % 2 === 0;
+        const cHex = flashRed ? "#e61919" : "#1a62ff";
         this.policeRed.intensity = flashRed ? 10 : 0.6;
         this.policeBlue.intensity = flashRed ? 0.6 : 10;
-        paneMat.emissive.set(flashRed ? "#e61919" : "#1a62ff");
+        paneMat.emissive.set(cHex);
         paneMat.emissiveIntensity = 1.35;
+        this.ch6BreachBeam.visible = true;
+        beamMat.color.set(cHex);
       } else {
         paneMat.emissive.set("#16263d");
         paneMat.emissiveIntensity = 0.55;
+        this.ch6BreachBeam.visible = false;
       }
     }
 
     if (phase.id === "outro") {
-      // Puntos rojos y halos cerrándose lentamente alrededor del LowPolyActor
       const u = ramp(frame, phase.from, phase.to);
       this.outroDots.forEach((d, i) => {
         const r = Math.max(1.1, d.baseR * (1 - u * 0.72));
