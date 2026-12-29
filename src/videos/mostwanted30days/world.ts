@@ -95,8 +95,9 @@ function makeBuildingFacadeTexture(
   });
 }
 
-/** Cúpula de cielo nocturno con gradiente y estrellas sutiles. */
-function makeSkyDome(topHex: string, horizonHex: string): THREE.Mesh {
+/** Cúpula de cielo nocturno con gradiente suave + estrellas nítidas THREE.Points. */
+function makeSkyDome(topHex: string, horizonHex: string): THREE.Group {
+  const group = new THREE.Group();
   const tex = makeCanvasTexture(512, 256, (ctx, w, h) => {
     const grad = ctx.createLinearGradient(0, 0, 0, h);
     grad.addColorStop(0, topHex);
@@ -104,29 +105,44 @@ function makeSkyDome(topHex: string, horizonHex: string): THREE.Mesh {
     grad.addColorStop(1, horizonHex);
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
-
-    // Estrellas discretas en la mitad superior
-    ctx.fillStyle = "rgba(220, 236, 255, 0.72)";
-    let s = 1337;
-    const rand = () => {
-      s = (s * 1664525 + 1013904223) >>> 0;
-      return s / 4294967296;
-    };
-    for (let i = 0; i < 65; i++) {
-      const x = rand() * w;
-      const y = rand() * (h * 0.42);
-      const r = rand() > 0.85 ? 1.8 : 1.0;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-    }
   });
 
   const dome = new THREE.Mesh(
     new THREE.SphereGeometry(42, 24, 16),
     new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false })
   );
-  return dome;
+  group.add(dome);
+
+  // Estrellas nítidas usando THREE.Points en la mitad superior
+  const count = 80;
+  const positions = new Float32Array(count * 3);
+  let s = 1337;
+  const rand = () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+  for (let i = 0; i < count; i++) {
+    const theta = rand() * Math.PI * 2;
+    const phi = rand() * (Math.PI * 0.42);
+    const r = 40;
+    positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+    positions[i * 3 + 1] = r * Math.cos(phi);
+    positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+  }
+  const starsGeo = new THREE.BufferGeometry();
+  starsGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  const starsMat = new THREE.PointsMaterial({
+    color: "#dce8ff",
+    size: 1.2,
+    sizeAttenuation: false,
+    transparent: true,
+    opacity: 0.65,
+    fog: false,
+    depthWrite: false,
+  });
+  group.add(new THREE.Points(starsGeo, starsMat));
+
+  return group;
 }
 
 function mkStd(color: string, roughness = 0.85, metalness = 0.08): THREE.MeshStandardMaterial {
@@ -301,11 +317,13 @@ export class MostWantedWorld {
       g.add(dash);
     }
 
-    // 2 charcos oscuros brillantes que reflejan las pantallas
+    // 2 charcos oscuros brillantes que reflejan las pantallas sin parecer agujeros
     const puddleMat = new THREE.MeshStandardMaterial({
-      color: "#1b283b",
+      color: "#161e2c",
       roughness: 0.12,
       metalness: 0.65,
+      transparent: true,
+      opacity: 0.72,
     });
     const p1 = new THREE.Mesh(new THREE.CircleGeometry(0.95, 20), puddleMat);
     p1.rotation.x = -Math.PI / 2;
@@ -852,8 +870,8 @@ export class MostWantedWorld {
 
     const coneAlphaTex = makeCanvasTexture(64, 256, (ctx, w, h) => {
       const grad = ctx.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, "rgba(255,255,255,0.62)");
-      grad.addColorStop(0.55, "rgba(255,255,255,0.2)");
+      grad.addColorStop(0, "rgba(255,255,255,1.0)");
+      grad.addColorStop(0.55, "rgba(255,255,255,0.42)");
       grad.addColorStop(1, "rgba(255,255,255,0)");
       ctx.fillStyle = "#000000";
       ctx.fillRect(0, 0, w, h);
@@ -867,7 +885,7 @@ export class MostWantedWorld {
       color: "#b8dcff",
       alphaMap: coneAlphaTex,
       transparent: true,
-      opacity: 0.24,
+      opacity: 0.16,
       side: THREE.FrontSide,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
@@ -1039,7 +1057,7 @@ export class MostWantedWorld {
     mapBase.position.set(0, -0.1, 0);
     mapGroup.add(mapBase);
 
-    const tileGeo = new THREE.BoxGeometry(1.08, 0.22, 1.08);
+    const tileGeo = new THREE.BoxGeometry(0.84, 0.22, 0.84);
     let idx = 0;
     for (let gx = -3; gx <= 3; gx++) {
       for (let gz = -2; gz <= 2; gz++) {
