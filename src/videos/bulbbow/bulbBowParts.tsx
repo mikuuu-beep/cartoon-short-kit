@@ -170,6 +170,72 @@ export const WaterSurface: React.FC<WaterSurfaceProps> = ({
 // Barcos: proa recta vs. barco con bulbo (avance local = +X)
 // Ambos flotan con waveHeight() y cabecean según la pendiente de la ola.
 // ---------------------------------------------------------------------------
+/**
+ * Casco low-poly en cuña: planta con proa en punta y quilla más estrecha que
+ * la cubierta, para que ambos barcos se lean al instante como barcos.
+ * Origen en el centro de flotación; avance local = +X.
+ */
+function createHullGeometry(): THREE.BufferGeometry {
+  const yTop = 0.52;
+  const yBot = -0.36;
+  const top: Array<[number, number]> = [
+    [-2.15, -0.66],
+    [0.55, -0.78],
+    [1.6, -0.46],
+    [2.5, 0],
+    [1.6, 0.46],
+    [0.55, 0.78],
+    [-2.15, 0.66],
+  ];
+  const bottom: Array<[number, number]> = [
+    [-2.05, -0.44],
+    [0.6, -0.52],
+    [1.58, -0.28],
+    [2.28, 0],
+    [1.58, 0.28],
+    [0.6, 0.52],
+    [-2.05, 0.44],
+  ];
+  const positions: number[] = [];
+  const tri = (
+    a: [number, number, number],
+    b: [number, number, number],
+    c: [number, number, number]
+  ) => {
+    positions.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+  };
+  const T: Array<[number, number, number]> = top.map(([px, pz]) => [
+    px,
+    yTop,
+    pz,
+  ]);
+  const B: Array<[number, number, number]> = bottom.map(([px, pz]) => [
+    px,
+    yBot,
+    pz,
+  ]);
+  const n = T.length;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    tri(T[i], B[i], T[j]);
+    tri(T[j], B[i], B[j]);
+  }
+  const topCenter: [number, number, number] = [-0.15, yTop, 0];
+  const botCenter: [number, number, number] = [-0.15, yBot, 0];
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    tri(topCenter, T[j], T[i]);
+    tri(botCenter, B[i], B[j]);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.computeVertexNormals();
+  geo.computeBoundingSphere();
+  return geo;
+}
+
+const HULL_GEOMETRY = createHullGeometry();
+
 export interface BoatProps {
   kind: "straight" | "bulb";
   x: number;
@@ -196,61 +262,51 @@ export const Boat: React.FC<BoatProps> = ({
   const roll = -Math.atan2(hNear - hFar, 1.8) * 0.9;
 
   const isBulb = kind === "bulb";
-  const hullLen = isBulb ? 3.55 : 4.2;
-  const hullCx = isBulb ? -0.32 : 0;
   const accent = isBulb ? BB_BULB_ACCENT : BB_STRAIGHT_ACCENT;
-  const hullFront = hullCx + hullLen / 2;
 
   return (
     <group position={[x, y, z]} rotation={[roll, 0, pitch]} scale={scale}>
-      {/* Casco principal */}
-      <mesh position={[hullCx, 0.12, 0]} castShadow receiveShadow>
-        <boxGeometry args={[hullLen, 0.78, 1.45]} />
-        <meshStandardMaterial color={BB_HULL} roughness={0.9} flatShading />
+      {/* Casco en cuña low-poly (proa en punta) */}
+      <mesh geometry={HULL_GEOMETRY} castShadow receiveShadow>
+        <meshStandardMaterial
+          color={BB_HULL}
+          roughness={0.9}
+          flatShading
+          side={THREE.DoubleSide}
+        />
       </mesh>
-      {/* Franja de cubierta */}
-      <mesh position={[hullCx, 0.54, 0]} castShadow>
-        <boxGeometry args={[hullLen + 0.1, 0.12, 1.56]} />
+      {/* Cubierta clara sobre la tapa del casco */}
+      <mesh position={[-0.7, 0.545, 0]} castShadow>
+        <boxGeometry args={[2.7, 0.06, 1.0]} />
         <meshStandardMaterial color={BB_HULL_LIGHT} roughness={0.9} flatShading />
       </mesh>
-      {/* Línea de flotación / acento */}
-      <mesh position={[hullCx, -0.12, 0]}>
-        <boxGeometry args={[hullLen + 0.04, 0.16, 1.49]} />
-        <meshStandardMaterial color={accent} roughness={0.9} flatShading />
+      {/* Línea de flotación / acento siguiendo la forma del casco */}
+      <mesh geometry={HULL_GEOMETRY} position={[0, 0.02, 0]} scale={[1.025, 0.12, 1.04]}>
+        <meshStandardMaterial
+          color={accent}
+          roughness={0.9}
+          flatShading
+          side={THREE.DoubleSide}
+        />
       </mesh>
 
       {isBulb ? (
-        <>
-          {/* Cuello del bulbo */}
-          <mesh
-            position={[1.98, -0.14, 0]}
-            rotation={[0, 0, Math.PI / 2]}
-            castShadow
-          >
-            <cylinderGeometry args={[0.27, 0.31, 1.15, 8]} />
-            <meshStandardMaterial color={accent} roughness={0.9} flatShading />
-          </mesh>
-          {/* Bulbo redondeado facetado, adelantado y bajo la línea de flotación */}
-          <mesh position={[2.72, -0.3, 0]} scale={[1.35, 0.9, 0.95]} castShadow>
-            <icosahedronGeometry args={[0.66, 1]} />
-            <meshStandardMaterial
-              color={BB_BULB}
-              emissive={BB_BULB}
-              emissiveIntensity={bulbGlow}
-              roughness={0.9}
-              flatShading
-            />
-          </mesh>
-          {/* Anillo brillante de unión */}
-          <mesh position={[1.58, -0.16, 0]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.34, 0.34, 0.14, 8]} />
-            <meshStandardMaterial color={BB_HULL_LIGHT} roughness={0.9} flatShading />
-          </mesh>
-        </>
+        /* Bulbo integrado a la quilla de la proa: se traslapa hacia atrás
+           dentro del casco y solo asoma por delante/debajo como una pieza más */
+        <mesh position={[1.95, -0.34, 0]} scale={[1.72, 0.98, 1.04]} castShadow>
+          <icosahedronGeometry args={[0.58, 1]} />
+          <meshStandardMaterial
+            color={BB_BULB}
+            emissive={BB_BULB}
+            emissiveIntensity={bulbGlow}
+            roughness={0.9}
+            flatShading
+          />
+        </mesh>
       ) : (
-        /* Proa recta: pared vertical roma */
-        <mesh position={[hullFront + 0.08, 0.16, 0]} castShadow>
-          <boxGeometry args={[0.26, 0.9, 0.62]} />
+        /* Proa recta: roda vertical que remata la cuña */
+        <mesh position={[2.34, 0.1, 0]} castShadow>
+          <boxGeometry args={[0.16, 0.84, 0.34]} />
           <meshStandardMaterial color={accent} roughness={0.9} flatShading />
         </mesh>
       )}
@@ -480,23 +536,23 @@ export const PopArrow: React.FC<
 // Ola grande (muro de agua low-poly con cresta de espuma), geometría extruida
 // ---------------------------------------------------------------------------
 function createWaveWallGeometry(): THREE.BufferGeometry {
+  // Cresta sólida y curvada: todo el perfil baja hasta la base sin huecos
+  // ni voladizos (sin túnel/arco interior).
   const pts: Array<[number, number]> = [
     [-6.0, 0],
-    [-6.0, 1.4],
-    [-4.2, 1.8],
-    [-2.6, 2.8],
-    [-0.9, 4.0],
-    [0.9, 4.8],
-    [2.3, 4.9],
-    [3.3, 4.3],
-    [3.7, 3.4],
-    [3.4, 2.7],
-    [2.5, 2.9],
-    [1.6, 3.5],
-    [0.9, 3.1],
-    [0.6, 2.2],
-    [0.6, 1.2],
-    [1.2, 0],
+    [-6.0, 1.0],
+    [-4.2, 1.5],
+    [-2.6, 2.4],
+    [-0.9, 3.6],
+    [0.8, 4.5],
+    [2.1, 4.95],
+    [3.0, 4.75],
+    [3.65, 4.0],
+    [3.45, 3.25],
+    [2.95, 2.45],
+    [2.45, 1.55],
+    [2.15, 0.75],
+    [1.9, 0],
   ];
   const shape = new THREE.Shape(
     pts.map(([x, y]) => new THREE.Vector2(x, y))
@@ -544,12 +600,12 @@ export const WaveWall: React.FC<WaveWallProps> = ({
       </mesh>
       {crest &&
         [
-          [2.55, 4.75, -1.0, 0.55],
-          [1.55, 4.7, -0.35, 0.5],
-          [0.35, 4.35, 0.25, 0.46],
-          [2.95, 4.0, 0.8, 0.5],
-          [2.85, 3.35, -0.55, 0.4],
-          [1.85, 4.55, 1.0, 0.46],
+          [3.15, 4.55, -0.7, 0.48],
+          [2.55, 4.78, 0.45, 0.5],
+          [1.85, 4.8, -0.15, 0.44],
+          [3.52, 4.12, 0.5, 0.4],
+          [2.95, 4.65, 0.88, 0.36],
+          [3.35, 3.65, 0.0, 0.3],
         ].map(([fx, fy, fz, fs], i) => (
           <mesh
             key={i}

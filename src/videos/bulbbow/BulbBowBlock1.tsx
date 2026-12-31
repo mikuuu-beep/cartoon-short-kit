@@ -28,9 +28,9 @@ export const BULBBOW_WIDTH = 1080;
 export const BULBBOW_HEIGHT = 1920;
 
 const CUES: CaptionCue[] = [
-  { startSec: 0, endSec: 2.95, text: "LE PUSIERON UNA NARIZ RARA" },
-  { startSec: 3.25, endSec: 8.7, text: "PROA RECTA vs. BULBO DE PROA" },
-  { startSec: 9.25, endSec: 14.75, text: "LA OLA FRENA LA PROA RECTA" },
+  { startSec: 0, endSec: 2.95, text: "LE PUSIERON UNA\nNARIZ RARA" },
+  { startSec: 3.25, endSec: 8.7, text: "PROA RECTA vs.\nBULBO DE PROA" },
+  { startSec: 9.25, endSec: 14.75, text: "LA OLA FRENA\nLA PROA RECTA" },
 ];
 
 // Islotes low-poly de fondo (decoración lejana)
@@ -256,7 +256,7 @@ export const BulbBowBlock1: React.FC = () => {
         {scene === 2 && <SceneCompare local={local} />}
         {scene === 3 && <SceneRedWave local={local} />}
       </ThreeCanvas>
-      <CleanCaption cues={CUES} bottom={210} />
+      <CleanCaption cues={CUES} bottom={210} fontSize={56} />
     </AbsoluteFill>
   );
 };

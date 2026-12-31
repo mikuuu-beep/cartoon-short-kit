@@ -23,8 +23,8 @@ export const BULBBOW_BLOCK3_WIDTH = 1080;
 export const BULBBOW_BLOCK3_HEIGHT = 1920;
 
 const CUES: CaptionCue[] = [
-  { startSec: 0.3, endSec: 6.65, text: "EL BULBO ADELANTA CON ESTELA LIMPIA" },
-  { startSec: 7.25, endSec: 12.75, text: "¿QUÉ OTRA FORMA RARA CONOCES?" },
+  { startSec: 0.3, endSec: 6.65, text: "EL BULBO ADELANTA\nCON ESTELA LIMPIA" },
+  { startSec: 7.25, endSec: 12.75, text: "¿QUÉ OTRA FORMA\nRARA CONOCES?" },
 ];
 
 // ---------------------------------------------------------------------------
@@ -182,7 +182,7 @@ export const BulbBowBlock3: React.FC = () => {
         {scene === 6 && <SceneRace local={local} />}
         {scene === 7 && <SceneClose local={local} />}
       </ThreeCanvas>
-      <CleanCaption cues={CUES} bottom={210} />
+      <CleanCaption cues={CUES} bottom={210} fontSize={56} />
     </AbsoluteFill>
   );
 };

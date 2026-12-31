@@ -87,13 +87,16 @@ const SceneReveal: React.FC<{ local: number }> = ({ local }) => {
 const SceneCalm: React.FC<{ local: number }> = ({ local }) => {
   const t = local / 30;
   const bf = smoothstep(local / 130);
-  const boatX = -2.5 + 2.45 * bf;
+  // Ligeramente a la izquierda para que los arcos quepan completos a la derecha
+  const boatX = -2.8 + 1.5 * bf;
   const calm = 0.88 * smoothstep((local - 105) / 48);
 
   // Los arcos de onda se desvanecen cuando ambas olas se cancelan
   const fade = 1 - smoothstep((local - 100) / 44);
-  const bulbSrcX = boatX + 3.35;
-  const straightSrcX = boatX + 2.45;
+  const bulbSrcX = boatX + 2.95;
+  const straightSrcX = boatX + 2.5;
+  // Punto medio entre ambos focos = donde se cancelan las ondas
+  const cancelX = (bulbSrcX + straightSrcX) / 2;
 
   const flashScale = popScale(t, 4.05);
   const flashFade = 1 - 0.35 * clamp01((t - 4.05 - 0.5) / 1.8);
@@ -102,9 +105,9 @@ const SceneCalm: React.FC<{ local: number }> = ({ local }) => {
     <>
       <DayLights shadowRange={26} />
       <CameraAt
-        position={[0.35, 16.8, 5.0]}
-        look={[0.4, 0.2, 0.15]}
-        fov={52}
+        position={[1.0, 20.0, 5.2]}
+        look={[1.2, 0.2, 0.15]}
+        fov={54}
       />
       <WaterSurface t={t} calm={calm} width={90} depth={70} segX={64} segZ={48} />
       <Boat kind="bulb" x={boatX} z={-1.55} t={t} bulbGlow={0.45} />
@@ -149,9 +152,9 @@ const SceneCalm: React.FC<{ local: number }> = ({ local }) => {
       {/* Destello de cancelación en el punto de encuentro */}
       {flashScale > 0.01 && (
         <group
-          position={[3.05, 0.58, 0]}
+          position={[cancelX, 0.6, 0]}
           rotation={[0, Math.PI / 4, 0]}
-          scale={[flashScale * flashFade * 1.15, 1, flashScale * flashFade * 1.15]}
+          scale={[flashScale * flashFade * 1.25, 1, flashScale * flashFade * 1.25]}
         >
           <mesh>
             <boxGeometry args={[0.95, 0.07, 0.2]} />
@@ -176,11 +179,11 @@ const SceneCalm: React.FC<{ local: number }> = ({ local }) => {
         </group>
       )}
 
-      {/* Flecha verde de avance, entra con popScale */}
+      {/* Flecha verde de avance: delante del bulbo, sin tapar el barco */}
       <PopArrow
         t={t}
         start={4.75}
-        position={[1.35, 2.35, 0]}
+        position={[boatX + 4.2, 2.15, -1.55]}
         direction={[1, 0, 0]}
         color={BB_GREEN}
         length={2.35}
@@ -212,7 +215,7 @@ export const BulbBowBlock2: React.FC = () => {
         {scene === 4 && <SceneReveal local={local} />}
         {scene === 5 && <SceneCalm local={local} />}
       </ThreeCanvas>
-      <CleanCaption cues={CUES} bottom={210} />
+      <CleanCaption cues={CUES} bottom={210} fontSize={56} />
     </AbsoluteFill>
   );
 };

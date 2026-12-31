@@ -12,6 +12,8 @@ export interface CleanCaptionProps {
   cues: CaptionCue[];
   /** Distancia desde el borde inferior en px (por defecto 240, zona segura 9:16). */
   bottom?: number;
+  /** Tamaño de fuente en px (por defecto 56 para evitar líneas huérfanas en 9:16). */
+  fontSize?: number;
 }
 
 // Sombra azul oscura suave, sin caja negra detrás del texto.
@@ -28,6 +30,7 @@ const TEXT_SHADOW =
 export const CleanCaption: React.FC<CleanCaptionProps> = ({
   cues,
   bottom = 240,
+  fontSize = 56,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -71,10 +74,11 @@ export const CleanCaption: React.FC<CleanCaptionProps> = ({
             fontFamily:
               "'Inter', 'Arial Black', 'Segoe UI', system-ui, sans-serif",
             fontWeight: 800,
-            fontSize: 64,
+            fontSize,
             lineHeight: 1.08,
             letterSpacing: "-0.5px",
             textAlign: "center",
+            whiteSpace: "pre-line",
             textShadow: TEXT_SHADOW,
           }}
         >
