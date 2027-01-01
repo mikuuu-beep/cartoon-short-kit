@@ -26,11 +26,12 @@ import {
   smoothstep,
 } from "./planetX2Parts";
 
-export const PLANETX2_BLOCK3_FRAMES = 450;
+export const PLANETX2_BLOCK3_FRAMES = 416;
 export const PLANETX2_BLOCK3_FPS = PX_FPS;
 export const PLANETX2_BLOCK3_WIDTH = PX_WIDTH;
 export const PLANETX2_BLOCK3_HEIGHT = PX_HEIGHT;
 
+// v2: cues sincronizados con la voz (mismos tiempos internos; cola recortada)
 const CUES: CaptionCue[] = [
   {
     startSec: -0.06,
@@ -44,17 +45,17 @@ const CUES: CaptionCue[] = [
   },
   {
     startSec: 5.35,
-    endSec: 9.78,
+    endSec: 9.68,
     text: "EL OBSERVATORIO\nVERA C. RUBIN YA SE\nPREPARA PARA CAZARLO",
   },
   {
-    startSec: 9.82,
-    endSec: 11.62,
+    startSec: 9.72,
+    endSec: 11.05,
     text: "SI APARECE...",
   },
   {
-    startSec: 11.62,
-    endSec: 14.3,
+    startSec: 11.06,
+    endSec: 13.7,
     text: "TENDREMOS QUE REESCRIBIR\nTODOS LOS MAPAS",
   },
 ];
@@ -63,8 +64,9 @@ const CUES: CaptionCue[] = [
 export const OBS_CUT_FRAME = 110;
 export const ZOOM_START_FRAME = 250;
 const ZOOM_FRAMES = 66;
-export const FADE_START_FRAME = 430;
-const FADE_FRAMES = 20;
+// v2: fade-out limpio de 14 f (frames 402–415) tras la voz recortada
+export const FADE_START_FRAME = 402;
+const FADE_FRAMES = 14;
 
 const BRIGHT_POS: [number, number, number] = [1.3, 2.4, -10];
 const OBS_ANCHOR: [number, number, number] = [0.25, 0.88, 0.15];
@@ -94,7 +96,11 @@ function block3Camera(frame: number): {
     };
   }
   const zU = smoothstep(clamp01((frame - ZOOM_START_FRAME) / ZOOM_FRAMES));
-  const hold = clamp01((frame - (ZOOM_START_FRAME + ZOOM_FRAMES)) / 114);
+  const holdFrames = Math.max(
+    1,
+    PLANETX2_BLOCK3_FRAMES - (ZOOM_START_FRAME + ZOOM_FRAMES) - 2
+  );
+  const hold = clamp01((frame - (ZOOM_START_FRAME + ZOOM_FRAMES)) / holdFrames);
   const pos = lerp3(OBS_END_POS, ZOOM_END_POS, zU);
   const look = lerp3(OBS_END_LOOK, BRIGHT_POS, zU);
   pos[0] += 0.1 * zU * hold;
@@ -211,18 +217,18 @@ const BrightBeacon: React.FC<{ t: number }> = ({ t }) => {
           depthWrite={false}
         />
       </mesh>
-      {/* Destello en cruz */}
+      {/* Destello en cruz (v2): barra diagonal fina + perpendicular más fina y tenue */}
       <mesh
         rotation={[0, 0, Math.PI / 4]}
-        scale={[0.032, 1.3 * tw * flare, 0.032]}
+        scale={[0.018, 1.34 * tw * flare, 0.018]}
       >
         <octahedronGeometry args={[1, 0]} />
         <meshStandardMaterial
           color="#fffdf7"
           emissive="#fff2cf"
-          emissiveIntensity={1.6}
+          emissiveIntensity={1.65}
           transparent
-          opacity={0.95}
+          opacity={0.92}
           roughness={0.9}
           flatShading
           blending={THREE.AdditiveBlending}
@@ -231,15 +237,15 @@ const BrightBeacon: React.FC<{ t: number }> = ({ t }) => {
       </mesh>
       <mesh
         rotation={[0, 0, -Math.PI / 4]}
-        scale={[1.3 * tw * flare, 0.032, 0.032]}
+        scale={[1.02 * tw * flare, 0.009, 0.009]}
       >
         <octahedronGeometry args={[1, 0]} />
         <meshStandardMaterial
-          color="#fffdf7"
-          emissive="#fff2cf"
-          emissiveIntensity={1.6}
+          color="#ffeccd"
+          emissive="#ffe3b0"
+          emissiveIntensity={1.35}
           transparent
-          opacity={0.95}
+          opacity={0.42}
           roughness={0.9}
           flatShading
           blending={THREE.AdditiveBlending}
@@ -635,11 +641,13 @@ export const PlanetX2Block3: React.FC = () => {
             scale={obsLabelScale}
             opacity={obsLabelOpacity}
             line={false}
+            textShadow="0 2px 10px rgba(4,8,18,0.98), 0 0 22px rgba(4,8,18,0.95), 0 1px 2px rgba(4,8,18,1)"
+            backdrop="rgba(5,10,24,0.58)"
           />
         )}
       </div>
 
-      {/* Fundido limpio final (últimos 20 frames) */}
+      {/* Fundido limpio final (últimos 14 frames) */}
       {fade > 0 && (
         <AbsoluteFill
           style={{

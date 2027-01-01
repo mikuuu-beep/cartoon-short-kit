@@ -469,6 +469,10 @@ export interface AnchoredLabelProps {
   opacity?: number;
   showAnchor?: boolean;
   line?: boolean;
+  /** Sombra de texto opcional (por defecto PX_SHADOW). */
+  textShadow?: string;
+  /** Respaldo oscuro opcional detrás del texto (p.ej. "rgba(5,10,24,0.58)"). */
+  backdrop?: string;
 }
 
 export const AnchoredLabel: React.FC<AnchoredLabelProps> = ({
@@ -483,6 +487,8 @@ export const AnchoredLabel: React.FC<AnchoredLabelProps> = ({
   opacity = 1,
   showAnchor = true,
   line = true,
+  textShadow = PX_SHADOW,
+  backdrop,
 }) => {
   if (!anchor || opacity <= 0.001 || scale <= 0.001) return null;
   const lx = anchor.x + dx;
@@ -538,6 +544,11 @@ export const AnchoredLabel: React.FC<AnchoredLabelProps> = ({
           display: "flex",
           flexDirection: "column",
           alignItems: text.includes("\n") ? "flex-start" : "center",
+          background: backdrop,
+          padding: backdrop ? "10px 18px 11px" : undefined,
+          borderRadius: backdrop ? 16 : undefined,
+          border: backdrop ? "1px solid rgba(111,227,255,0.22)" : undefined,
+          boxShadow: backdrop ? "0 12px 34px rgba(4,8,18,0.4)" : undefined,
         }}
       >
         <span
@@ -561,7 +572,7 @@ export const AnchoredLabel: React.FC<AnchoredLabelProps> = ({
             lineHeight: 1.08,
             whiteSpace: "pre-line",
             textAlign: text.includes("\n") ? "left" : "center",
-            textShadow: PX_SHADOW,
+            textShadow,
           }}
         >
           {text}

@@ -28,24 +28,25 @@ import {
   smoothstep,
 } from "./planetX2Parts";
 
-export const PLANETX2_BLOCK1_FRAMES = 390;
+export const PLANETX2_BLOCK1_FRAMES = 333;
 export const PLANETX2_BLOCK1_FPS = PX_FPS;
 export const PLANETX2_BLOCK1_WIDTH = PX_WIDTH;
 export const PLANETX2_BLOCK1_HEIGHT = PX_HEIGHT;
 
+// v2: cues sincronizados con la voz recortada (pausa de 0.28 s tras "Neptuno")
 const CUES: CaptionCue[] = [
-  { startSec: -0.06, endSec: 2.95, text: "PROPONEN UN PLANETA\nPARECIDO A LA TIERRA" },
-  { startSec: 3.0, endSec: 5.35, text: "MUCHO MÁS ALLÁ\nDE NEPTUNO" },
-  { startSec: 5.45, endSec: 7.75, text: "LO BAUTIZARON\nPLANETA X2" },
+  { startSec: -0.06, endSec: 2.92, text: "PROPONEN UN PLANETA\nPARECIDO A LA TIERRA" },
+  { startSec: 2.94, endSec: 4.73, text: "MUCHO MÁS ALLÁ\nDE NEPTUNO" },
+  { startSec: 4.75, endSec: 6.56, text: "LO BAUTIZARON\nPLANETA X2" },
   {
-    startSec: 7.8,
-    endSec: 12.95,
+    startSec: 6.58,
+    endSec: 11.02,
     text: "LA NUEVA EXPLICACIÓN DEL\nEXTRAÑO MOVIMIENTO DE LOS\nCUERPOS MÁS LEJANOS",
   },
 ];
 
 // ---------------------------------------------------------------------------
-// Cámara: primer plano del planeta (0–4 s) y dolly-out suave (4–13 s)
+// Cámara: primer plano del planeta (0–4 s) y dolly-out suave (4–10.4 s)
 // ---------------------------------------------------------------------------
 const CAM_END_POS: [number, number, number] = [3, -5, 22];
 const CAM_END_LOOK: [number, number, number] = [-1.5, -3.5, -2];
@@ -55,7 +56,7 @@ function block1Camera(t: number): {
   look: [number, number, number];
 } {
   const early = smoothstep(clamp01(t / 4));
-  const dolly = smoothstep(clamp01((t - 4.0) / 8.4));
+  const dolly = smoothstep(clamp01((t - 4.0) / 6.4));
   const startPos: [number, number, number] = [0.12, -0.62, lerp(7.15, 6.9, early)];
   return {
     pos: lerp3(startPos, CAM_END_POS, dolly),
@@ -106,7 +107,7 @@ const DEBRIS = (() => {
       pos: [p.x, p.y, p.z],
       r: 0.055 + (i % 3) * 0.018,
       color: colors[i],
-      start: 7.0 + i * 0.22,
+      start: 6.0 + i * 0.18,
     });
   }
   return out;
@@ -281,7 +282,7 @@ export const PlanetX2Block1: React.FC = () => {
   const planetAnchor = projectPoint([0, 0, 0], cam.pos, cam.look, 42);
   const neptuneAnchor = projectPoint(NEPTUNE_POS, cam.pos, cam.look, 42);
 
-  const x2LabelScale = popScale(t, 5.9);
+  const x2LabelScale = popScale(t, 5.05);
   const neptuneLabelScale = popScale(t, 7.9);
 
   return (
@@ -308,10 +309,11 @@ export const PlanetX2Block1: React.FC = () => {
           scale={x2LabelScale}
           showAnchor={false}
         />
+        {/* v2: NEPTUNO elevado sobre su órbita, siempre lejos del subtítulo inferior */}
         <AnchoredLabel
           anchor={neptuneAnchor}
-          dx={-150}
-          dy={82}
+          dx={-140}
+          dy={-24}
           text={"NEPTUNO"}
           accent="#3f9bff"
           fontSize={30}

@@ -29,11 +29,12 @@ import {
   smoothstep,
 } from "./planetX2Parts";
 
-export const PLANETX2_BLOCK2_FRAMES = 390;
+export const PLANETX2_BLOCK2_FRAMES = 347;
 export const PLANETX2_BLOCK2_FPS = PX_FPS;
 export const PLANETX2_BLOCK2_WIDTH = PX_WIDTH;
 export const PLANETX2_BLOCK2_HEIGHT = PX_HEIGHT;
 
+// v2: cues sincronizados con la voz; B cede el paso a C al empezar la 2.ª frase
 const CUES: CaptionCue[] = [
   {
     startSec: -0.06,
@@ -42,17 +43,17 @@ const CUES: CaptionCue[] = [
   },
   {
     startSec: 3.68,
-    endSec: 6.86,
+    endSec: 6.3,
     text: "LA GRAVEDAD CONOCIDA\nNO ALCANZA A EXPLICARLAS",
   },
   {
-    startSec: 6.9,
-    endSec: 10.0,
+    startSec: 6.33,
+    endSec: 9.66,
     text: "UN MUNDO TERRESTRE\nA CIENTOS DE VECES NUESTRA\nDISTANCIA DEL SOL",
   },
   {
-    startSec: 10.05,
-    endSec: 12.9,
+    startSec: 9.7,
+    endSec: 11.5,
     text: "ENCAJARÍA EN EL\nROMPECABEZAS",
   },
 ];
@@ -64,7 +65,9 @@ function block2Camera(t: number): {
   pos: [number, number, number];
   look: [number, number, number];
 } {
-  const drift = smoothstep(clamp01(t / 13));
+  const drift = smoothstep(
+    clamp01(t / (PLANETX2_BLOCK2_FRAMES / PX_FPS))
+  );
   return {
     pos: [
       0.25 + Math.sin(t * 0.22) * 0.12,
@@ -551,7 +554,7 @@ const Scene: React.FC<{ t: number }> = ({ t }) => {
         );
       })}
 
-      {/* X2 entra hacia el frame 180 con halo gravitacional */}
+      {/* X2 entra en el frame 188 (6.26 s) con halo gravitacional */}
       {x2Pop > 0.001 && (
         <group position={X2_POS} scale={[x2Pop, x2Pop, x2Pop]}>
           <PlanetX2
