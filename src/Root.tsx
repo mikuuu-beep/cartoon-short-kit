@@ -13,6 +13,9 @@ import { ArchDamBlock3, ARCHDAM_BLOCK3_FRAMES } from "./videos/archdam/ArchDamBl
 import { BulbBowBlock1, BULBBOW_BLOCK1_FRAMES } from "./videos/bulbbow/BulbBowBlock1";
 import { BulbBowBlock2, BULBBOW_BLOCK2_FRAMES } from "./videos/bulbbow/BulbBowBlock2";
 import { BulbBowBlock3, BULBBOW_BLOCK3_FRAMES } from "./videos/bulbbow/BulbBowBlock3";
+import { PlanetX2Block1, PLANETX2_BLOCK1_FRAMES } from "./videos/planetx2/PlanetX2Block1";
+import { PlanetX2Block2, PLANETX2_BLOCK2_FRAMES } from "./videos/planetx2/PlanetX2Block2";
+import { PlanetX2Block3, PLANETX2_BLOCK3_FRAMES } from "./videos/planetx2/PlanetX2Block3";
 import { Ch1Hook } from "./somerton/Ch1Hook";
 import { Ch2NoLabels } from "./somerton/Ch2NoLabels";
 import { Ch3BookCode } from "./somerton/Ch3BookCode";
@@ -134,6 +137,30 @@ export const Root: React.FC = () => (
       id="BulbBowBlock3"
       component={BulbBowBlock3}
       durationInFrames={BULBBOW_BLOCK3_FRAMES}
+      fps={FPS}
+      width={WIDTH}
+      height={HEIGHT}
+    />
+    <Composition
+      id="PlanetX2Block1"
+      component={PlanetX2Block1}
+      durationInFrames={PLANETX2_BLOCK1_FRAMES}
+      fps={FPS}
+      width={WIDTH}
+      height={HEIGHT}
+    />
+    <Composition
+      id="PlanetX2Block2"
+      component={PlanetX2Block2}
+      durationInFrames={PLANETX2_BLOCK2_FRAMES}
+      fps={FPS}
+      width={WIDTH}
+      height={HEIGHT}
+    />
+    <Composition
+      id="PlanetX2Block3"
+      component={PlanetX2Block3}
+      durationInFrames={PLANETX2_BLOCK3_FRAMES}
       fps={FPS}
       width={WIDTH}
       height={HEIGHT}
