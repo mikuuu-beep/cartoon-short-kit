@@ -1,0 +1,221 @@
+{
+  "version": "v1",
+  "voice": {
+    "engine": "edge-tts",
+    "voice": "es-ES-AlvaroNeural",
+    "rate": "+6%",
+    "tail_keep_s": 0.3,
+    "leading_keep_s": 0.15,
+    "compress_internal": [
+      true,
+      true,
+      true
+    ],
+    "pause_max_s": 0.3,
+    "pause_target_s": 0.3,
+    "raw_cache": "tts_b1..3.mp3"
+  },
+  "blocks": [
+    {
+      "block": 1,
+      "frames": 244,
+      "video_duration_s": 8.133,
+      "offset_s": 0.0,
+      "raw_tts_duration_s": 9.168,
+      "voice_trimmed_pcm_duration_s": 7.706,
+      "voice_mp3_duration_s": 7.752,
+      "margin_after_voice_s": 0.381,
+      "margin_after_voice_frames": 11.4,
+      "trim": {
+        "raw_duration_s": 9.168,
+        "trimmed_duration_s": 7.706,
+        "internal_pauses": [
+          {
+            "start_s": 2.167,
+            "original_s": 1.068,
+            "kept_s": 0.3,
+            "compressed": true
+          }
+        ],
+        "tail": {
+          "start_s": 8.261,
+          "original_s": 0.907,
+          "kept_s": 0.3
+        },
+        "raw_mp3_duration_s": 9.168,
+        "raw_decoded_duration_s": 9.168,
+        "voice_mp3_duration_s": 7.752,
+        "margin_after_voice_s": 0.381,
+        "margin_after_voice_frames": 11.4
+      },
+      "text": "Crearon un agujero negro en un laboratorio. Es la señal más reciente de que Stephen Hawking tenía razón sobre uno de los misterios más grandes del universo."
+    },
+    {
+      "block": 2,
+      "frames": 378,
+      "video_duration_s": 12.6,
+      "offset_s": 8.133,
+      "raw_tts_duration_s": 14.544,
+      "voice_trimmed_pcm_duration_s": 12.179,
+      "voice_mp3_duration_s": 12.216,
+      "margin_after_voice_s": 0.384,
+      "margin_after_voice_frames": 11.5,
+      "trim": {
+        "raw_duration_s": 14.544,
+        "trimmed_duration_s": 12.179,
+        "internal_pauses": [
+          {
+            "start_s": 1.839,
+            "original_s": 1.069,
+            "kept_s": 0.3,
+            "compressed": true
+          },
+          {
+            "start_s": 3.831,
+            "original_s": 0.101,
+            "kept_s": 0.101,
+            "compressed": false
+          },
+          {
+            "start_s": 6.898,
+            "original_s": 1.072,
+            "kept_s": 0.3,
+            "compressed": true
+          },
+          {
+            "start_s": 10.447,
+            "original_s": 0.181,
+            "kept_s": 0.181,
+            "compressed": false
+          },
+          {
+            "start_s": 11.464,
+            "original_s": 0.417,
+            "kept_s": 0.3,
+            "compressed": true
+          }
+        ],
+        "tail": {
+          "start_s": 13.636,
+          "original_s": 0.908,
+          "kept_s": 0.3
+        },
+        "raw_mp3_duration_s": 14.544,
+        "raw_decoded_duration_s": 14.544,
+        "voice_mp3_duration_s": 12.216,
+        "margin_after_voice_s": 0.384,
+        "margin_after_voice_frames": 11.5
+      },
+      "text": "Obviamente no se traga la Tierra. Usaron un análogo óptico que frena la luz hasta crear un horizonte de eventos artificial. Y justo en ese límite aparecieron pares de partículas: una cae atrapada, y la otra escapa convertida en brillo."
+    },
+    {
+      "block": 3,
+      "frames": 344,
+      "video_duration_s": 11.467,
+      "offset_s": 20.733,
+      "raw_tts_duration_s": 12.504,
+      "voice_trimmed_pcm_duration_s": 10.941,
+      "voice_mp3_duration_s": 10.968,
+      "margin_after_voice_s": 0.499,
+      "margin_after_voice_frames": 15.0,
+      "trim": {
+        "raw_duration_s": 12.504,
+        "trimmed_duration_s": 10.941,
+        "internal_pauses": [
+          {
+            "start_s": 1.986,
+            "original_s": 0.201,
+            "kept_s": 0.201,
+            "compressed": false
+          },
+          {
+            "start_s": 4.912,
+            "original_s": 0.401,
+            "kept_s": 0.3,
+            "compressed": true
+          },
+          {
+            "start_s": 6.495,
+            "original_s": 1.076,
+            "kept_s": 0.3,
+            "compressed": true
+          },
+          {
+            "start_s": 8.272,
+            "original_s": 0.275,
+            "kept_s": 0.275,
+            "compressed": false
+          },
+          {
+            "start_s": 10.692,
+            "original_s": 0.185,
+            "kept_s": 0.185,
+            "compressed": false
+          }
+        ],
+        "tail": {
+          "start_s": 11.601,
+          "original_s": 0.903,
+          "kept_s": 0.3
+        },
+        "raw_mp3_duration_s": 12.504,
+        "raw_decoded_duration_s": 12.504,
+        "voice_mp3_duration_s": 10.968,
+        "margin_after_voice_s": 0.499,
+        "margin_after_voice_frames": 15.0
+      },
+      "text": "A eso se le llama radiación de Hawking, y significa que ni siquiera los agujeros negros son eternos: se evaporan lentamente. Por primera vez, un fenómeno cósmico extremo pudo probarse... sobre una mesa."
+    }
+  ],
+  "total_frames": 966,
+  "total_duration_s": 32.2,
+  "master": {
+    "path": "C:\\3d-shorts-studio\\cartoon-short-kit\\audio\\hawking\\hawking_mix_master.wav",
+    "sample_rate": 48000,
+    "duration_s": 32.2,
+    "integrated_lufs": -14.0,
+    "true_peak_dbtp": -1.99,
+    "lra": 2.2
+  },
+  "layers": {
+    "ambient": "drone espacial grave (sub 55 Hz + zumbido de laboratorio + viento filtrado + shimmer), -37 dBFS RMS pre-master",
+    "music": "pad Dm-Bb-Gm-A + bajo; ducking -10 dB bajo la voz; pulso electrónico tenue en Bloques 2 y 3",
+    "foley": "impactos, whooshes, campanillas de pares de partículas, pulsos ámbar y chispas de disolución; pico -13 dBFS pre-master"
+  },
+  "real_silences": [
+    {
+      "block": 1,
+      "local_start_s": 2.14,
+      "local_end_s": 2.32,
+      "start_s": 2.14,
+      "end_s": 2.32,
+      "peak": 0.0
+    },
+    {
+      "block": 2,
+      "local_start_s": 6.095,
+      "local_end_s": 6.275,
+      "start_s": 14.2283,
+      "end_s": 14.4083,
+      "peak": 0.0
+    },
+    {
+      "block": 2,
+      "local_start_s": 8.83,
+      "local_end_s": 8.96,
+      "start_s": 16.9633,
+      "end_s": 17.0933,
+      "peak": 0.0
+    },
+    {
+      "block": 3,
+      "local_start_s": 6.375,
+      "local_end_s": 6.555,
+      "start_s": 27.1083,
+      "end_s": 27.2883,
+      "peak": 0.0
+    }
+  ],
+  "ducking_db": -10.0,
+  "fade_out_s": 0.4667
+}

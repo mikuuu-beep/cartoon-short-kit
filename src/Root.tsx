@@ -16,6 +16,9 @@ import { BulbBowBlock3, BULBBOW_BLOCK3_FRAMES } from "./videos/bulbbow/BulbBowBl
 import { PlanetX2Block1, PLANETX2_BLOCK1_FRAMES } from "./videos/planetx2/PlanetX2Block1";
 import { PlanetX2Block2, PLANETX2_BLOCK2_FRAMES } from "./videos/planetx2/PlanetX2Block2";
 import { PlanetX2Block3, PLANETX2_BLOCK3_FRAMES } from "./videos/planetx2/PlanetX2Block3";
+import { HawkingBlock1, HAWKING_BLOCK1_FRAMES } from "./videos/hawking/HawkingBlock1";
+import { HawkingBlock2, HAWKING_BLOCK2_FRAMES } from "./videos/hawking/HawkingBlock2";
+import { HawkingBlock3, HAWKING_BLOCK3_FRAMES } from "./videos/hawking/HawkingBlock3";
 import { Ch1Hook } from "./somerton/Ch1Hook";
 import { Ch2NoLabels } from "./somerton/Ch2NoLabels";
 import { Ch3BookCode } from "./somerton/Ch3BookCode";
@@ -161,6 +164,30 @@ export const Root: React.FC = () => (
       id="PlanetX2Block3"
       component={PlanetX2Block3}
       durationInFrames={PLANETX2_BLOCK3_FRAMES}
+      fps={FPS}
+      width={WIDTH}
+      height={HEIGHT}
+    />
+    <Composition
+      id="HawkingBlock1"
+      component={HawkingBlock1}
+      durationInFrames={HAWKING_BLOCK1_FRAMES}
+      fps={FPS}
+      width={WIDTH}
+      height={HEIGHT}
+    />
+    <Composition
+      id="HawkingBlock2"
+      component={HawkingBlock2}
+      durationInFrames={HAWKING_BLOCK2_FRAMES}
+      fps={FPS}
+      width={WIDTH}
+      height={HEIGHT}
+    />
+    <Composition
+      id="HawkingBlock3"
+      component={HawkingBlock3}
+      durationInFrames={HAWKING_BLOCK3_FRAMES}
       fps={FPS}
       width={WIDTH}
       height={HEIGHT}
